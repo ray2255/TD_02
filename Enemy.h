@@ -16,7 +16,11 @@ enum class EnemyState {
 	Chase,
 	Attack
 };
-
+struct AttackHitbox {
+	Vector2 center;  // ワールド座標での中心
+	float radius;    // 半径
+	bool isActive;   // 判定が有効かどうか
+};
 
 struct BossParts
 {
@@ -29,6 +33,8 @@ struct BossParts
 	Vector2 position;      // 	最終的な描画位置
 	Vector2 localPosition; // 親からの相対位置
 	Vector2 baseLocalPosition; //基準となる位置(動きの最初の位置の基準)
+	Vector2 size;
+	Vector2 hitOffset;
 
 	float angle;           // 最終的な描画角度（ワールド角度）
 	float localAngle;      // 親からの相対角度（関節を曲げる角度）
@@ -43,6 +49,7 @@ struct BossParts
 	int armorHp ;
 	int maxArmorHp ;
 	bool isWeakPoint ; // 頭などの急所フラグ（必要なら）
+
 
 };
 const int kbossparts = 16;//ボスの部位
@@ -61,7 +68,8 @@ public:
 	void Move(const Vector2& delta);
 
 	void Attack(EnemyAtteck attack);
-
+	// 攻撃の当たり判定をチェックする関数
+	int CheckHitParts(const Vector2& attackPos, float attackRadius);
 private:
 	Vector2 worldPosition_ = { 0.0f, 0.0f };//ワールド座標
 
@@ -74,6 +82,10 @@ private:
 	BossParts parts_[kbossparts] = {};
 
 	float animTimer_ = 0.0f;
+	// 攻撃のヒットボックス
+
+	AttackHitbox attackHitbox_; // 現在の攻撃当たり判定（複数必要なら配列にする）
+	bool hasHitPlayer_ = false; // 1回の攻撃で多段ヒットするのを防ぐフラグ
 
 	// 行動状態
 	EnemyState state_ = EnemyState::Idle;

@@ -23,6 +23,8 @@ void Enemy::Initialize() {
 		parts_[i].isArmorNotBroken = true;
 		parts_[i].position = { 0.0f, 0.0f };
 		parts_[i].localPosition = { 0.0f, 0.0f };
+		parts_[i].size = { 0.0f, 0.0f };
+		parts_[i].hitOffset = { 0.0f, 0.0f };
 		parts_[i].angle = 0.0f;
 		parts_[i].localAngle = 0.0f;
 		worldPosition_.x = 800;
@@ -49,8 +51,10 @@ void Enemy::Initialize() {
 	parts_[9].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/enemyArm2.png");
 	parts_[10].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexArm1.png");
 	parts_[11].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/enemyArm2.png");
-	parts_[12].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexFoot.png");
-	parts_[13].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexFoot.png");
+	parts_[12].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexFoot0.png");
+	parts_[13].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexFoot2.png");
+	parts_[14].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexFoot0.png");
+	parts_[15].bodyTexture = Novice::LoadTexture("./Resources/images/enemy/rexFoot2.png");
 
 	//アーマー
 	parts_[0].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexTorso.png");
@@ -65,71 +69,101 @@ void Enemy::Initialize() {
 	parts_[9].armorTexture = Novice::LoadTexture("./Resources/images/enemy/Gauntret.png");
 	parts_[10].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexGauntret1.png");
 	parts_[11].armorTexture = Novice::LoadTexture("./Resources/images/enemy/Gauntret.png");
-	parts_[12].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexregins.png");
-	parts_[13].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexregins.png");
+	parts_[12].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexregins1.png");
+	parts_[13].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexregins0.png");
+	parts_[14].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexregins1.png");
+	parts_[15].armorTexture = Novice::LoadTexture("./Resources/images/enemy/rexregins0.png");
 
 
 	parts_[0].parentIndex = -1;
 	parts_[0].baseLocalPosition = { 0.0f, 0.0f };
 	parts_[0].localPosition = parts_[0].localPosition;
+	parts_[0].size = { 460.0f, 310.0f };
 
 	// 首・頭・アゴ
 	parts_[1].parentIndex = 0;
 	parts_[1].baseLocalPosition = { 50.0f, 20.0f };
 	parts_[1].localPosition = parts_[1].baseLocalPosition;
+	parts_[1].size = { 100.0f, 100.0f };
 
 
 	parts_[2].parentIndex = 1;
 	parts_[2].baseLocalPosition = { 45.0f, 20.0f };
 	parts_[2].localPosition = parts_[2].baseLocalPosition;
+	parts_[2].size = { 100.0f, 100.0f };
 
 	parts_[3].parentIndex = 2;
 	parts_[3].baseLocalPosition = { 160.0f,-80.0f };
 	parts_[3].localPosition = parts_[3].baseLocalPosition;
+	parts_[3].size = { 260.0f, 220.0f };
 
 	parts_[4].parentIndex = 3;
 	parts_[4].baseLocalPosition = { 0.0f, 0.0f };
 	parts_[4].localPosition = parts_[4].baseLocalPosition;
+	parts_[4].size = { 260.0f, 220.0f };
 
 	// 尻尾
 	parts_[5].parentIndex = 0;
 	parts_[5].baseLocalPosition = { -350.0f, 40.0f };
 	parts_[5].localPosition = parts_[5].baseLocalPosition;
+	parts_[5].size = { 200.0f, 130.0f };
 
 	parts_[6].parentIndex = 5;
 	parts_[6].baseLocalPosition = { -140.0f, 0.0f };
 	parts_[6].localPosition = parts_[6].baseLocalPosition;
+	parts_[6].size = { 200.0f, 170.0f };
 
 	parts_[7].parentIndex = 6;
 	parts_[7].baseLocalPosition = { -160.0f, 0.0f };
 	parts_[7].localPosition = parts_[7].baseLocalPosition;
+	parts_[7].size = { 200.0f, 100.0f };
 
 	// 右前脚
 	parts_[8].parentIndex = 0;
 	parts_[8].baseLocalPosition = { -50.0f, 50.0f };
 	parts_[8].localPosition = parts_[8].baseLocalPosition;
+	parts_[8].size = { 330.0f, 220.0f };
 
 	parts_[9].parentIndex = 8;
 	parts_[9].baseLocalPosition = { 0.0f, -55.0f };
 	parts_[9].localPosition = parts_[9].baseLocalPosition;
+	parts_[9].size = { 330.0f, 330.0f };
 
 	// 左前脚
 	parts_[10].parentIndex = 0;
 	parts_[10].baseLocalPosition = { -50.0f, 50.0f };
-	parts_[10].localPosition = parts_[8].baseLocalPosition;
+	parts_[10].localPosition = parts_[10].baseLocalPosition;
+	parts_[10].size = { 330.0f, 220.0f };
 
 	parts_[11].parentIndex = 10;
 	parts_[11].baseLocalPosition = { 0.0f, -55.0f };
-	parts_[11].localPosition = parts_[9].baseLocalPosition;
+	parts_[11].localPosition = parts_[11].baseLocalPosition;
+	parts_[11].size = { 330.0f, 330.0f };
 
 	// 後脚
 	parts_[12].parentIndex = 0;
 	parts_[12].baseLocalPosition = { -170.0f, 80.0f };
 	parts_[12].localPosition = parts_[12].baseLocalPosition;
+	parts_[12].size = { 330.0f, 220.0f };
 
-	parts_[13].parentIndex = 0;
-	parts_[13].baseLocalPosition = { -220.0f, 80.0f };
+	parts_[13].parentIndex = 12;
+	parts_[13].baseLocalPosition = { 0.0f, 80.0f };
 	parts_[13].localPosition = parts_[13].baseLocalPosition;
+	parts_[13].size = { 300.0f, 150.0f };
+	parts_[13].hitOffset = { 0.0f, 130.0f }; // ★下に40ずれる
+
+
+	parts_[14].parentIndex = 0;
+	parts_[14].baseLocalPosition = { -220.0f, 80.0f };
+	parts_[14].localPosition = parts_[14].baseLocalPosition;
+	parts_[14].size = { 330.0f, 220.0f };
+
+
+	parts_[15].parentIndex = 14;
+	parts_[15].baseLocalPosition = { 0.0f, 80.0f };
+	parts_[15].localPosition = parts_[15].baseLocalPosition;
+	parts_[15].size = { 330.0f, 150.0f };
+	parts_[15].hitOffset = { 0.0f, 130.0f }; // ★下に40ずれる
 }
 
 void Enemy::Move(const Vector2& delta) {
@@ -153,14 +187,15 @@ void Enemy::Attack(EnemyAtteck attack) {
 
 	// クールダウン開始
 	attackCooldown_.Start();
-
+	//多段ヒット防止フラグリセット
+	hasHitPlayer_ = false; // ★攻撃開始時にリセット
 }
 
 void Enemy::Draw() const {
 	// 描画したい順番に番号を並べる（奥にしたい10〜13を先に書く）
 	const int drawOrder[kbossparts] = {
-		10, 11, 13,
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 9,12,14,15 // ※kbosspartsの数に合わせて残りを並べる
+		10, 11,12, 13,
+		0, 1, 2, 3, 4, 5, 6, 7, 8, 9,14,15 // ※kbosspartsの数に合わせて残りを並べる
 	};
 
 	for (int i = 0; i < kbossparts; ++i) {
@@ -192,11 +227,68 @@ void Enemy::Draw() const {
 			);
 		}
 	}
+	if (attackHitbox_.isActive) {
+		Novice::DrawEllipse(
+			(int)attackHitbox_.center.x,
+			(int)attackHitbox_.center.y,
+			(int)attackHitbox_.radius,
+			(int)attackHitbox_.radius,
+			0.0f,
+			0xFF000088, // 半透明の赤
+			kFillModeSolid
+		);
+	}
+	// デバッグ用：当たり判定の枠表示
+	for (int i = 0; i < kbossparts; ++i) {
+		if (parts_[i].isAlive && parts_[i].size.x > 0.0f) {
+			Novice::DrawBox(
+				(int)(parts_[i].position.x + parts_[i].hitOffset.x),
+				(int)(parts_[i].position.y + parts_[i].hitOffset.y),
+				(int)parts_[i].size.x,
+				(int)parts_[i].size.y,
+				0.0f,
+				0x00FF00FF,
+				kFillModeWireFrame
+			);
+		}
+	}
 }
+int Enemy::CheckHitParts(const Vector2& attackPos, float attackRadius) {
+	int hitIndex = -1;
 
+	for (int i = 0; i < kbossparts; ++i) {
+		// 死んでいる、または size が設定されていないパーツは飛ばす
+		if (!parts_[i].isAlive || parts_[i].size.x <= 0.0f || parts_[i].size.y <= 0.0f) {
+			continue;
+		}
+
+		float left = parts_[i].position.x + parts_[i].hitOffset.x;
+		float right = left + parts_[i].size.x;
+		float top = parts_[i].position.y + parts_[i].hitOffset.y;
+		float bottom = top + parts_[i].size.y;
+
+		if (attackPos.x + attackRadius >= left &&
+			attackPos.x - attackRadius <= right &&
+			attackPos.y + attackRadius >= top &&
+			attackPos.y - attackRadius <= bottom) {
+
+			// 弱点（頭など）に当たっていたら即決定して返す
+			if (parts_[i].isWeakPoint) {
+				return i;
+			}
+			hitIndex = i;
+		}
+	}
+
+	return hitIndex;
+}
 void Enemy::Update() {
 	attackCooldown_.Update();
 
+	attackHitbox_.isActive = false;
+
+	
+	
 	//////////////////////////////////////////////////////////////
 	// キー入力結果を受け取る箱
 	char keys[256] = { 0 };
@@ -247,8 +339,12 @@ void Enemy::Update() {
 		parts_[10].localAngle = sinf(timer * 2.0f) * 0.8f;
 		parts_[11].localAngle = sinf(timer * 2.0f) * 0.3f;
 		//足
-		parts_[12].localAngle = sinf(timer * 2.0f) * 0.2f;
-		parts_[13].localAngle = -sinf(timer * 2.0f) * 0.2f;
+		// Y座標：基準より少し上（ - 15.0f）に固定して持ち上げる
+		parts_[13].localPosition.y = parts_[13].baseLocalPosition.y - 15.0f;
+		parts_[15].localPosition.y = parts_[15].baseLocalPosition.y - 15.0f;
+		
+		parts_[13].localPosition.x = parts_[13].baseLocalPosition.x + sinf(timer * 2.0f) * 20.0f;
+		parts_[15].localPosition.x = parts_[15].baseLocalPosition.x - sinf(timer * 2.0f) * 20.0f;
 	}
 	else {
 		// 攻撃中のローカル座標・角度の更新
@@ -274,7 +370,16 @@ void Enemy::Update() {
 
 			// 4. 下アゴを開閉する
 			parts_[4].localAngle = sinf(attackTimer_ * (float)M_PI) * 0.6f;
-
+			//当たり判定
+			{
+				Vector2 offset = { 50.0f, 100.0f };
+				float c = cosf(parts_[3].angle);
+				float s = sinf(parts_[3].angle);
+				attackHitbox_.center.x = parts_[3].position.x + (offset.x * c - offset.y * s+50);
+				attackHitbox_.center.y = parts_[3].position.y + (offset.x * s + offset.y * c+50);
+				attackHitbox_.radius = 120.0f;
+				attackHitbox_.isActive = true;
+			}
 			// 攻撃終了
 			if (attackTimer_ >= 1.0f) {
 				state_ = EnemyState::Idle;
@@ -304,7 +409,16 @@ void Enemy::Update() {
 			parts_[6].localAngle = sinf(attackTimer_ * speed * (float)M_PI - 0.4f) * -0.34f;
 			parts_[7].localAngle = sinf(attackTimer_ * speed * (float)M_PI - 0.8f) * -0.38f;
 
-
+			// ★尻尾攻撃の当たり判定（尻尾先端 parts_[7] 基準）
+			{
+				Vector2 offset = { 40.0f, 60.0f };
+				float c = cosf(parts_[7].angle);
+				float s = sinf(parts_[7].angle);
+				attackHitbox_.center.x = parts_[7].position.x + (offset.x * c - offset.y * s);
+				attackHitbox_.center.y = parts_[7].position.y + (offset.x * s + offset.y * c);
+				attackHitbox_.radius = 100.0f;
+				attackHitbox_.isActive = true;
+			}
 
 			if (attackTimer_ >= 1.26f) {
 				state_ = EnemyState::Idle;
@@ -349,7 +463,16 @@ void Enemy::Update() {
 
 			parts_[4].localAngle = 0.5f;
 
-
+			// ★突撃の当たり判定（胴体 parts_[0] 基準）
+			{
+				Vector2 offset = { 120.0f, 120.0f };
+				float c = cosf(parts_[0].angle);
+				float s = sinf(parts_[0].angle);
+				attackHitbox_.center.x = parts_[0].position.x + (offset.x * c - offset.y * s+100);
+				attackHitbox_.center.y = parts_[0].position.y + (offset.x * s + offset.y * c);
+				attackHitbox_.radius = 400.0f;
+				attackHitbox_.isActive = true;
+			}
 			
 			if (attackTimer_ >= 3.00f) {
 				state_ = EnemyState::Idle;
@@ -408,4 +531,5 @@ void Enemy::Update() {
 		parts_[4].position.x = jointWorldX - (jawPivot.x * c4 - jawPivot.y * s4);
 		parts_[4].position.y = jointWorldY - (jawPivot.x * s4 + jawPivot.y * c4);
 	}
+	
 }
