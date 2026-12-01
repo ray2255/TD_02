@@ -40,6 +40,7 @@ struct BossParts
 	float localAngle;      // 親からの相対角度（関節を曲げる角度）
 	float length;
 
+	float hitTimer;
 
 	int parentIndex;
 

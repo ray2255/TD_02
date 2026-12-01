@@ -28,6 +28,7 @@ void Enemy::Initialize() {
 		parts_[i].angle = 0.0f;
 		parts_[i].localAngle = 0.0f;
 		worldPosition_.x = 800;
+		parts_[i].hitTimer = 0;
 		//体力の初期化
 		parts_[i].maxHp = 1000;
 		parts_[i].hp = parts_[i].maxHp;
@@ -95,12 +96,12 @@ void Enemy::Initialize() {
 	parts_[3].parentIndex = 2;
 	parts_[3].baseLocalPosition = { 160.0f,-80.0f };
 	parts_[3].localPosition = parts_[3].baseLocalPosition;
-	parts_[3].size = { 260.0f, 220.0f };
+	parts_[3].size = { 200.0f, 220.0f };
 
 	parts_[4].parentIndex = 3;
 	parts_[4].baseLocalPosition = { 0.0f, 0.0f };
 	parts_[4].localPosition = parts_[4].baseLocalPosition;
-	parts_[4].size = { 260.0f, 220.0f };
+	parts_[4].size = { 200.0f, 220.0f };
 
 	// 尻尾
 	parts_[5].parentIndex = 0;
@@ -241,13 +242,16 @@ void Enemy::Draw() const {
 	// デバッグ用：当たり判定の枠表示
 	for (int i = 0; i < kbossparts; ++i) {
 		if (parts_[i].isAlive && parts_[i].size.x > 0.0f) {
+			// ★当たった直後は赤(0xFF0000FF)、普段は緑(0x00FF00FF)
+			unsigned int color = (parts_[i].hitTimer > 0) ? 0xFF0000FF : 0x00FF00FF;
+
 			Novice::DrawBox(
 				(int)(parts_[i].position.x + parts_[i].hitOffset.x),
 				(int)(parts_[i].position.y + parts_[i].hitOffset.y),
 				(int)parts_[i].size.x,
 				(int)parts_[i].size.y,
 				0.0f,
-				0x00FF00FF,
+				color, // ★ここを color に変更
 				kFillModeWireFrame
 			);
 		}
@@ -279,7 +283,11 @@ int Enemy::CheckHitParts(const Vector2& attackPos, float attackRadius) {
 			hitIndex = i;
 		}
 	}
+	if (hitIndex != -1) {
+		parts_[hitIndex].hitTimer = 10;
+	}
 
+	
 	return hitIndex;
 }
 void Enemy::Update() {
@@ -531,5 +539,9 @@ void Enemy::Update() {
 		parts_[4].position.x = jointWorldX - (jawPivot.x * c4 - jawPivot.y * s4);
 		parts_[4].position.y = jointWorldY - (jawPivot.x * s4 + jawPivot.y * c4);
 	}
+	// デバッグ用：マウスカーソルが当たったら枠が赤くなるかテスト
+	int mouseX = 0, mouseY = 0;
+	Novice::GetMousePosition(&mouseX, &mouseY);
+	CheckHitParts({ (float)mouseX, (float)mouseY }, 10.0f);
 	
 }
