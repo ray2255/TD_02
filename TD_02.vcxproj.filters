@@ -132,5 +132,8 @@
     <ClInclude Include="TrainingDummy.h">
       <Filter>KamataEngine\ヘッダファイル</Filter>
     </ClInclude>
+    <ClInclude Include="Camera2D.h">
+      <Filter>KamataEngine\ヘッダファイル</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

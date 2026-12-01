@@ -1,5 +1,6 @@
 ﻿#include <Novice.h>
 #include "Player.h"
+#include "Camera2D.h"
 #include <cmath>
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -117,11 +118,16 @@ void Player::LoadTextures()
 	gunTexture_ = Novice::LoadTexture("./Resources/Player/actionGun.png");
 	hammerTexture_ = Novice::LoadTexture("./Resources/Player/actionHummer.png");
 	bulletTexture_ = Novice::LoadTexture("./Resources/Player/actionBullet.png");
+	hpFrameTexture_ = Novice::LoadTexture("./Resources/UI/HPflame.png");
 }
 
 
-void Player::Update(const char* keys, const char* preKeys, float worldSpeed, bool updateWorld)
+void Player::Update(const char* keys, const char* preKeys,
+	float worldSpeed, bool updateWorld, Vector2 camera)
 {
+	viewCamera_ = camera;
+
+	// 下面接原来的更新代码
 	(void)preKeys;
 	if (invincibleTimer_ > 0)
 	{
@@ -176,7 +182,7 @@ void Player::Update(const char* keys, const char* preKeys, float worldSpeed, boo
 	if (state_ == PlayerState::Normal)
 	{
 		// プレイヤーの中心とマウス位置を比較する
-		float playerCenterX = position_.x + size_.x * 0.5f;
+		const float playerCenterX = WorldToScreen(GetCenter(), viewCamera_).x;
 		if (mouseX_ > playerCenterX)
 		{
 			facing_ = 1;
@@ -410,6 +416,7 @@ void Player::Update(const char* keys, const char* preKeys, float worldSpeed, boo
 
 	// 座標を更新する
 	position_.x += velocity_.x;
+	position_.x = std::fmax(0.0f, std::fmin(position_.x, kRoomWidth - size_.x)); 
 	position_.y += velocity_.y;
 
 	// 地面との当たり判定
@@ -430,7 +437,7 @@ void Player::Update(const char* keys, const char* preKeys, float worldSpeed, boo
 
 	if (state_ == PlayerState::HammerCharge)
 	{
-		const Vector2 pivot = GetHammerShoulder();
+		const Vector2 pivot = WorldToScreen(GetHammerShoulder(), viewCamera_);
 		const float cx = pivot.x;
 		const float cy = pivot.y;
 
@@ -501,6 +508,17 @@ void Player::Update(const char* keys, const char* preKeys, float worldSpeed, boo
 		idleBreathFrame_ = 0;
 	}
 
+}
+
+bool Player::OverlapsAttack(Vector2 attackPos, Vector2 attackSize) const//hitboxと攻撃判定の重なり判定
+{
+	const Vector2 pos = GetHurtboxPosition();
+	const Vector2 size = GetHurtboxSize();
+
+	return pos.x < attackPos.x + attackSize.x &&
+		pos.x + size.x > attackPos.x &&
+		pos.y < attackPos.y + attackSize.y &&
+		pos.y + size.y > attackPos.y;
 }
 
 void Player::Damage(int damage, float knockbackx, float knockbacky) 
@@ -658,7 +676,7 @@ Vector2 Player::GetHammerShoulder() const {
 }
 Vector2 Player::GetGunDirection() const
 {
-	const Vector2 shoulder = GetGunShoulder();
+	const Vector2 shoulder = WorldToScreen(GetGunShoulder(), viewCamera_);
 	const float dx = static_cast<float>(mouseX_) - shoulder.x;
 	const float dy = static_cast<float>(mouseY_) - shoulder.y;
 	const float length = std::sqrt(dx * dx + dy * dy);
@@ -684,7 +702,8 @@ Vector2 Player::GetMuzzlePosition() const
 	};
 }
 
-void Player::Draw()const {
+void Player::Draw(Vector2 camera)const 
+{
 	constexpr float kBodyScale = 0.5f;//Player大きさ
 	const float face = static_cast<float>(facing_);
 
@@ -696,7 +715,7 @@ void Player::Draw()const {
 
 	// 足：画像の上端を腰に合わせる → 靴は腰より下
 	DrawPart(feetTexture_, 90, 90,
-		{ 45.0f, 0.0f }, waist,
+		{ 45.0f, 0.0f }, WorldToScreen(waist, camera),
 		face * kBodyScale, kBodyScale, 0.0f);
 
 	// 上半身：服の裾を腰に合わせる → 頭は腰より上
@@ -705,7 +724,7 @@ void Player::Draw()const {
 	const float bodyStretch = 1.0f + breath * 0.025f;
 
 	DrawPart(bodyTexture_, 250, 250,
-		{ 125.0f, 174.0f }, waist,
+		{ 125.0f, 174.0f }, WorldToScreen(waist, camera),
 		face * kBodyScale, kBodyScale * bodyStretch, 0.0f);
 
 	// 左手：通常は下向き、照準中はマウスの方向へ
@@ -720,7 +739,7 @@ void Player::Draw()const {
 	}
 
 	DrawPart(gunTexture_, 150, 250,
-		{ 75.0f, 20.0f }, gunShoulder,
+		{ 75.0f, 20.0f }, WorldToScreen(gunShoulder, camera),
 		face * 0.22f, 0.22f, gunAngle);
 
 	// 右手：通常は下向き、溜め・攻撃中は実際の判定位置に合わせる
@@ -748,7 +767,7 @@ void Player::Draw()const {
 
 	//ハンマーを光に付ける
 	const bool isFullCharge = usingHammer && hammerTurns_ >= kMaxHammerTurns_;
-	const Vector2 head = GetHammerHeadPoint(0);
+	const Vector2 head = WorldToScreen(GetHammerHeadPoint(0), camera);
 	const int headX = static_cast<int>(head.x);
 	const int headY = static_cast<int>(head.y);
 
@@ -760,7 +779,7 @@ void Player::Draw()const {
 	}
 
 	DrawPart(hammerTexture_, 150, 250,
-		{ 75.0f, 20.0f }, hammerShoulder,
+		{ 75.0f, 20.0f }, WorldToScreen(hammerShoulder, camera),
 		face * (usingHammer ? 0.40f : 0.22f),
 		hammerScaleY, hammerDrawAngle, WHITE);
 
@@ -774,7 +793,7 @@ void Player::Draw()const {
 	// 照準中だけレーザーを表示する
 	if (isAiming_)
 	{
-		const Vector2 muzzle = GetMuzzlePosition();
+		const Vector2 muzzle = WorldToScreen(GetMuzzlePosition(), camera);
 		const Vector2 direction = GetGunDirection();
 		constexpr float kLaserLength = 2500.0f;
 
@@ -830,7 +849,7 @@ void Player::Draw()const {
 
 		//Bulletの大きさ
 		DrawPart(bulletTexture_, 50, 50,
-			{ 25.0f, 25.0f }, bullets_[i].position,
+			{ 25.0f, 25.0f }, WorldToScreen(bullets_[i].position, camera),
 			0.50f, 0.50f, bulletAngle);
 	}
 
@@ -842,8 +861,8 @@ void Player::Draw()const {
 		const unsigned int alpha = static_cast<unsigned int>(fade * fade * 230.0f);
 		const unsigned int color= 0x68FF95'00u | alpha;
 
-		const float centerX = position_.x + size_.x * 0.5f;
-		const float footY = position_.y + size_.y;
+		const float centerX = position_.x + size_.x * 0.5f - camera.x;
+		const float footY = position_.y + size_.y - camera.y;
 		const float rise = 18.0f * t;
 
 		const Vector2 offsets[] = {
@@ -864,12 +883,66 @@ void Player::Draw()const {
 
 	}
 
+#ifdef USE_IMGUI
+	const Vector2 boxPos = WorldToScreen(GetHurtboxPosition(), camera);
+	const Vector2 boxSize = GetHurtboxSize();
+
+	Novice::DrawBox(
+		static_cast<int>(boxPos.x),
+		static_cast<int>(boxPos.y),
+		static_cast<int>(boxSize.x),
+		static_cast<int>(boxSize.y),
+		0.0f, 0x50FF80FF, kFillModeWireFrame
+	);
+#endif
+
 
 }
 
 
+void Player::DrawHUD() const
+{
+	// HPフレームを左上に表示する
+	constexpr int frameX = 24;
+	constexpr int frameY = 20;
+	Novice::DrawSprite(frameX, frameY, hpFrameTexture_,
+		0.4f, 0.4f, 0.0f, WHITE);
 
+	// フレームの内側に現在のHPを表示する
+	constexpr int innerX = frameX + 10;
+	constexpr int innerY = frameY + 9;
+	constexpr int innerW = 242;
+	constexpr int innerH = 17;
 
+	const int fillWidth = static_cast<int>(innerW * hp_ / maxHp_);
+	if (fillWidth > 0)
+	{
+		Novice::DrawBox(innerX, innerY, fillWidth, innerH,
+			0.0f, 0xDC4958FF, kFillModeSolid);
+	}
+
+	// ハンマーのチャージ段階
+	const bool usingHammer =
+		state_ == PlayerState::HammerCharge ||
+		state_ == PlayerState::HammerAttack;
+
+	for (int i = 0; i < kMaxHammerTurns_; ++i)
+	{
+		const bool charged = usingHammer && i < hammerTurns_;
+		const unsigned int color = charged ? 0xFFD050FF : 0x555460FF;
+		Novice::DrawBox(innerX + i * 25, frameY + 40, 20, 7,
+			0.0f, color, kFillModeSolid);
+	}
+}
+
+void Player::SyncMouseAfterPause()
+{
+	// 再開ボタンのクリックを攻撃入力に引き継がない
+	Novice::GetMousePosition(&mouseX_, &mouseY_);
+	prevHammerMouseX_ = mouseX_;
+	prevHammerMouseY_ = mouseY_;
+	wasLeftMouseDown_ = Novice::IsPressMouse(0) != 0;
+}
 
 
 

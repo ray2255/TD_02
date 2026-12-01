@@ -1,12 +1,13 @@
 #pragma once
 #include "Vector2.h"
+#include "Camera2D.h"
 
 class TrainingDummy
 {
 public:
 	void Initialize(Vector2 position);
 	void Update();
-	void Draw() const;
+	void Draw(Vector2 camera) const;
 	
 	void DamageArmor(int damage);
 	bool DamageBody(int damage);

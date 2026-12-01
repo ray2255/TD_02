@@ -51,8 +51,10 @@ bool TrainingDummy::DamageBody(int damage)
 	return true;
 }
 
-void TrainingDummy::Draw() const
+void TrainingDummy::Draw(Vector2 camera) const
 {
+	const Vector2 screenPos = WorldToScreen(position_, camera);
+
 	unsigned int color;
 
 	if (hitFlashTimer_ > 0)
@@ -71,8 +73,8 @@ void TrainingDummy::Draw() const
 	}
 
 	Novice::DrawBox(
-		static_cast<int>(position_.x),
-		static_cast<int>(position_.y),
+		static_cast<int>(screenPos.x),
+		static_cast<int>(screenPos.y),
 		static_cast<int>(size_.x),
 		static_cast<int>(size_.y),
 		0.0f,
@@ -81,15 +83,15 @@ void TrainingDummy::Draw() const
 	);
 
 	Novice::ScreenPrintf(
-		static_cast<int>(position_.x),
-		static_cast<int>(position_.y - 45.0f),
+		static_cast<int>(screenPos.x),
+		static_cast<int>(screenPos.y - 45.0f),
 		"Armor : %d",
 		armorHp_
 	);
 
 	Novice::ScreenPrintf(
-		static_cast<int>(position_.x),
-		static_cast<int>(position_.y - 25.0f),
+		static_cast<int>(screenPos.x),
+		static_cast<int>(screenPos.y - 25.0f),
 		"Body : %d",
 		bodyHp_
 	);

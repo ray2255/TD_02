@@ -1,5 +1,6 @@
 #include <Novice.h>
 #include "Player.h"
+#include "Camera2D.h"
 #include "TrainingDummy.h"
 #include <cmath>
 #include <cstring>
@@ -75,10 +76,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	Player player;
 	TrainingDummy trainingDummy;
 	GameScene scene = GameScene::Title;
+	Vector2 camera = { 0.0f, 0.0f };
 
 	const Vector2 dummyStart = { 800.0f, 440.0f };
 	bool isTrainingDummyActive = false;
 	bool isRunning = true;
+
+	bool isPaused = false;
 
 	constexpr int kSlowMotionFrame = 300;
 	constexpr int kWorldStep = 4;
@@ -91,10 +95,32 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// 画像はゲーム起動時に1回だけ読み込む
 	player.LoadTextures();
 
+	// タイトルとポーズメニューの画像
+	const int titleBackground = Novice::LoadTexture("./Resources/UI/gunmerTitle.png");
+	const int titleLogo = Novice::LoadTexture("./Resources/UI/gunmer.png");
+	const int pauseBackground = Novice::LoadTexture("./Resources/UI/menuScreen.png");
+
+	const int resumeTextures[2] = {
+		Novice::LoadTexture("./Resources/UI/restart0.png"),
+		Novice::LoadTexture("./Resources/UI/restart1.png")
+	};
+	const int backTitleTextures[2] = {
+		Novice::LoadTexture("./Resources/UI/backTitle0.png"),
+		Novice::LoadTexture("./Resources/UI/backTitle1.png")
+	};
+	const int exitTextures[2] = {
+		Novice::LoadTexture("./Resources/UI/endgame0.png"),
+		Novice::LoadTexture("./Resources/UI/endgame1.png")
+	};
+
+	bool wasMenuMouseDown = false;
+
 	// タイトルから開始するときと、リトライするときに使う
 	auto startStage = [&](GameScene nextScene)
 		{
 			player.Initialize();
+			isPaused = false;
+			camera = { 0.0f, 0.0f };
 			trainingDummy.Initialize(dummyStart);
 			slowMotionLeft = 0;
 			isTrainingDummyActive = (nextScene == GameScene::BossBattle);
@@ -115,6 +141,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		/// ↓更新処理ここから
 		/// 
 
+		// メニュー用のマウス入力
+		int menuMouseX = 0;
+		int menuMouseY = 0;
+		Novice::GetMousePosition(&menuMouseX, &menuMouseY);
+
+		const bool menuMouseDown = Novice::IsPressMouse(0) != 0;
+		const bool menuClicked = menuMouseDown && !wasMenuMouseDown;
+		wasMenuMouseDown = menuMouseDown;
+
 
 		const bool enterPressed = keys[DIK_RETURN] && !preKeys[DIK_RETURN];
 		const bool escapePressed = keys[DIK_ESCAPE] && !preKeys[DIK_ESCAPE];
@@ -123,10 +158,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		if (scene == GameScene::Title)
 		{
-			Novice::ScreenPrintf(550, 250, "BOSS BATTLE");
-			Novice::ScreenPrintf(500, 330, "ENTER : Training Room");
-			Novice::ScreenPrintf(500, 360, "B     : Boss Battle");
-			Novice::ScreenPrintf(500, 390, "ESC   : Quit");
+			// 背景を画面全体に描画し、中央にロゴを重ねる
+			Novice::DrawSprite(0, 0, titleBackground,
+				1280.0f / 1980.0f, 720.0f / 1080.0f, 0.0f, WHITE);
+
+			Novice::DrawSprite(371, 15, titleLogo,
+				0.5f, 0.5f, 0.0f, WHITE);
 
 			if (enterPressed)
 			{
@@ -163,92 +200,105 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		else
 		{
 			// Training と BossBattle で共通のプレイヤー処理
-			player.DebugGui();
+			if (escapePressed)
+			{
+				isPaused = !isPaused;
+
+				if (!isPaused)
+				{
+					player.SyncMouseAfterPause();
+				}
+			}
+
+			if (!isPaused)
+			{
+				player.DebugGui();
 
 #ifdef USE_IMGUI
-			if (scene == GameScene::Training)
-			{
-				ImGui::Begin("Training Dummy Debug");
-
-				if (!isTrainingDummyActive)
+				if (scene == GameScene::Training)
 				{
-					if (ImGui::Button("Spawn Dummy"))
+					ImGui::Begin("Training Dummy Debug");
+
+					if (!isTrainingDummyActive)
 					{
-						trainingDummy.Initialize(dummyStart);
-						isTrainingDummyActive = true;
-					}
-				}
-				else
-				{
-					if (ImGui::Button("Reset Dummy"))
-					{
-						trainingDummy.Initialize(dummyStart);
-					}
-
-					if (ImGui::Button("Delete Dummy"))
-					{
-						isTrainingDummyActive = false;
-					}
-				}
-
-				ImGui::Text("Active: %s", isTrainingDummyActive ? "Yes" : "No");
-				ImGui::End();
-			}
-#endif
-
-			// ジャスト回避とスローモーション
-			if (player.ConsumePerfectDodge())
-			{
-				slowMotionLeft = kSlowMotionFrame;
-			}
-
-			const bool isSlowMotion = slowMotionLeft > 0;
-			const float worldSpeed =
-				isSlowMotion ? 1.0f / static_cast<float>(kWorldStep) : 1.0f;
-			const bool updateWorld =
-				!isSlowMotion || (kSlowMotionFrame - slowMotionLeft) % kWorldStep == 0;
-
-			player.Update(keys, preKeys, worldSpeed, updateWorld);
-
-			// 当たり判定
-			if (isTrainingDummyActive)
-			{
-				if (updateWorld)
-				{
-					trainingDummy.Update();
-				}
-
-				const Vector2 targetPos = trainingDummy.GetPosition();
-				const Vector2 targetSize = trainingDummy.GetSize();
-
-				if (player.CheckHammerHit(targetPos, targetSize))
-				{
-					if (trainingDummy.IsArmorBreak())
-					{
-						if (trainingDummy.DamageBody(player.GetHammerDamage(3)))
+						if (ImGui::Button("Spawn Dummy"))
 						{
-							player.HealFromHammerHit();
+							trainingDummy.Initialize(dummyStart);
+							isTrainingDummyActive = true;
 						}
 					}
 					else
 					{
-						trainingDummy.DamageArmor(player.GetHammerDamage(10));
-					}
-				}
+						if (ImGui::Button("Reset Dummy"))
+						{
+							trainingDummy.Initialize(dummyStart);
+						}
 
-				if (player.CheckBulletHit(targetPos, targetSize))
+						if (ImGui::Button("Delete Dummy"))
+						{
+							isTrainingDummyActive = false;
+						}
+					}
+
+					ImGui::Text("Active: %s", isTrainingDummyActive ? "Yes" : "No");
+					ImGui::End();
+				}
+#endif
+
+				// ジャスト回避とスローモーション
+				if (player.ConsumePerfectDodge())
 				{
-					if (trainingDummy.IsArmorBreak())
+					slowMotionLeft = kSlowMotionFrame;
+				}
+
+				const bool isSlowMotion = slowMotionLeft > 0;
+				const float worldSpeed =
+					isSlowMotion ? 1.0f / static_cast<float>(kWorldStep) : 1.0f;
+				const bool updateWorld =
+					!isSlowMotion || (kSlowMotionFrame - slowMotionLeft) % kWorldStep == 0;
+
+				UpdateCamera(camera, player.GetCenter());
+				player.Update(keys, preKeys, worldSpeed, updateWorld, camera);
+
+				// 当たり判定
+				if (isTrainingDummyActive)
+				{
+					if (updateWorld)
 					{
-						trainingDummy.DamageBody(25);
+						trainingDummy.Update();
 					}
-					else
+
+					const Vector2 targetPos = trainingDummy.GetPosition();
+					const Vector2 targetSize = trainingDummy.GetSize();
+
+					if (player.CheckHammerHit(targetPos, targetSize))
 					{
-						trainingDummy.DamageArmor(3);
+						if (trainingDummy.IsArmorBreak())
+						{
+							if (trainingDummy.DamageBody(player.GetHammerDamage(3)))
+							{
+								player.HealFromHammerHit();
+							}
+						}
+						else
+						{
+							trainingDummy.DamageArmor(player.GetHammerDamage(10));
+						}
+					}
+
+					if (player.CheckBulletHit(targetPos, targetSize))
+					{
+						if (trainingDummy.IsArmorBreak())
+						{
+							trainingDummy.DamageBody(25);
+						}
+						else
+						{
+							trainingDummy.DamageArmor(3);
+						}
 					}
 				}
 
-				trainingDummy.Draw();
 			}
 			///
 			/// ↑更新処理ここまで
@@ -258,15 +308,28 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			/// ↓描画処理ここから
 			///
 
-			player.Draw();
-			Novice::DrawLine(0, 600, 1280, 600, WHITE);
-			DrawSlowMotionCircle(player.GetCenter(), slowMotionLeft, kSlowMotionFrame);
-
-			if (slowMotionLeft > 0)
+			if (isTrainingDummyActive)
+			{
+				trainingDummy.Draw(camera);
+			}
+			player.Draw(camera);
+			const int groundScreenY = static_cast<int>(600.0f - camera.y);
+			Novice::DrawLine(0, groundScreenY, 1280, groundScreenY, 0xFFFFFFFF);
+			DrawSlowMotionCircle(
+				WorldToScreen(player.GetCenter(), camera),
+				slowMotionLeft,
+				kSlowMotionFrame
+			);
+			player.DrawHUD();
+			if (!isPaused&&slowMotionLeft>0)
+			{
+				--slowMotionLeft;
+			}
+			/*if (slowMotionLeft > 0)
 			{
 				Novice::ScreenPrintf(20, 80, "Slow motion: %d", slowMotionLeft);
 				--slowMotionLeft;
-			}
+			}*/
 
 			// 勝敗判定はボス戦だけ
 			if (scene == GameScene::BossBattle && player.IsDead())
@@ -277,16 +340,53 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			{
 				scene = GameScene::Victory;
 			}
-			else if (escapePressed)
+			else if (isPaused)
 			{
-				scene = GameScene::Title;
+				Novice::DrawSprite(0, 0, pauseBackground,
+					1280.0f / 1980.0f, 720.0f / 1080.0f, 0.0f, WHITE);
+
+				// 元画像は1280×200、表示サイズは384×60
+				constexpr int buttonX = 448;
+				constexpr int buttonW = 384;
+				constexpr int buttonH = 60;
+
+				auto drawMenuButton = [&](int y, const int(&textures)[2]) -> bool
+					{
+						const bool hovered =
+							menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
+							menuMouseY >= y && menuMouseY < y + buttonH;
+
+						const int texture = textures[hovered ? 1 : 0];
+						Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
+
+						return hovered && menuClicked;
+					};
+
+				const bool resumeClicked = drawMenuButton(260, resumeTextures);
+				const bool titleClicked = drawMenuButton(350, backTitleTextures);
+				const bool exitClicked = drawMenuButton(440, exitTextures);
+
+				if (resumeClicked)
+				{
+					player.SyncMouseAfterPause();
+					isPaused = false;
+				}
+				else if (titleClicked)
+				{
+					isPaused = false;
+					scene = GameScene::Title;
+				}
+				else if (exitClicked)
+				{
+					isRunning = false;
+				}
 			}
 		}
 		///
 		/// ↑描画処理ここまで
 		/// 
-		
-		
+
+
 		// フレームの終了
 		Novice::EndFrame();
 	}

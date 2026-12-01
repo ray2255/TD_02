@@ -26,10 +26,10 @@ public:
 	void Initialize();
 
 	// 更新
-	void Update(const char* keys, const char* prevKeys,float worldSpeed,bool updateWorld);
+	void Update(const char* keys, const char* preKeys,float worldSpeed, bool updateWorld, Vector2 camera);
 
 	// 描画
-	void Draw()const;
+	void Draw(Vector2 camera)const;
 
 	Vector2 GetCenter()const{
 		return{
@@ -38,6 +38,15 @@ public:
 		};
 	}
 
+	Vector2 GetHurtboxPosition()const 
+	{
+		const float footY = position_.y + size_.y;
+		return { position_.x, footY - GetHurtboxSize().y };
+	}
+	Vector2 GetHurtboxSize()const { return {size_.x, 110.0f}; }
+
+	bool OverlapsAttack(Vector2 attackPos, Vector2 attackSize)const;
+
 	bool IsHammerActive() const { return isHammerActive_; }
 
 	Vector2 GetHammerPosition() const { return HammerPostion_; }
@@ -45,6 +54,10 @@ public:
 	Vector2 GetHammerSize() const { return HammerSize_; }
 
 	void DebugGui();
+
+	void DrawHUD() const;
+
+	void SyncMouseAfterPause();
 
 	void Damage(int damage, float knockbackx, float knockbacky);
 
@@ -98,7 +111,7 @@ private:
 
 	float gravity_ = 0.5f;//重力加速度
 
-	float jumpPower_ = 10.0f;//ジャンプ力
+	float jumpPower_ = 15.0f;//ジャンプ力
 
 	float groundY_ = 600.0f;//地面のY座標(仮)
 
@@ -179,10 +192,13 @@ private:
 	int gunTexture_ = -1;
 	int hammerTexture_ = -1;
 	int bulletTexture_ = -1;
+	int hpFrameTexture_ = -1;
+
 
 	Vector2 GetGunShoulder()const;
 	Vector2 GetHammerShoulder()const;
 	Vector2 GetGunDirection()const;
 	Vector2 GetMuzzlePosition()const;
 
+	Vector2 viewCamera_ = {};
 };
