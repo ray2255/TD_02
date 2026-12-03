@@ -131,6 +131,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			scene = nextScene;
 		};
 
+	// Enemy生成
+	Enemy enemy;
+
+	// 初期化
+	enemy.Initialize();
+
+
 	// ウィンドウの×ボタンが押されるまでループ
 	while (isRunning && Novice::ProcessMessage() == 0)
 	{
