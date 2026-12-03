@@ -1,5 +1,6 @@
 #include <Novice.h>
 #include "Player.h"
+#include "Enemy.h"
 #include "Camera2D.h"
 #include "TrainingDummy.h"
 #include <cmath>
@@ -81,7 +82,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	TrainingDummy trainingDummy;
 	GameScene scene = GameScene::Title;
 	Vector2 camera = { 0.0f, 0.0f };
+	// Enemy生成
+	Enemy enemy;
 
+	
 	const Vector2 dummyStart = { 800.0f, 440.0f };
 	bool isTrainingDummyActive = false;
 	bool isRunning = true;
@@ -123,6 +127,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	auto startStage = [&](GameScene nextScene)
 		{
 			player.Initialize();
+			enemy.Initialize();
 			isPaused = false;
 			camera = { 0.0f, 0.0f };
 			trainingDummy.Initialize(dummyStart);
@@ -131,11 +136,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			scene = nextScene;
 		};
 
-	// Enemy生成
-	Enemy enemy;
-
-	// 初期化
-	enemy.Initialize();
+	
 
 
 	// ウィンドウの×ボタンが押されるまでループ
@@ -270,7 +271,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 				UpdateCamera(camera, player.GetCenter());
 				player.Update(keys, preKeys, worldSpeed, updateWorld, camera);
-
+				////////////////////////////////////////////////////////////////////
+				if (scene == GameScene::Training && updateWorld)
+				{
+					enemy.Update();
+				}
 				// 当たり判定
 				if (isTrainingDummyActive)
 				{
@@ -322,6 +327,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			if (isTrainingDummyActive)
 			{
 				trainingDummy.Draw(camera);
+			}
+			if (scene == GameScene::Training)
+			{
+				enemy.Draw();
 			}
 			player.Draw(camera);
 			const int groundScreenY = static_cast<int>(600.0f - camera.y);
