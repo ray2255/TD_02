@@ -71,7 +71,9 @@ void DrawSlowMotionCircle(Vector2 center, int framesLeft, int totalFrames)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 {
 	// ライブラリの初期化
-	Novice::Initialize(kWindowTitle, 1280, 720);
+	Novice::Initialize(kWindowTitle, screenWidth, screenHeight);
+	Novice::SetWindowMode(kFullscreen);
+	
 
 	Player player;
 	TrainingDummy trainingDummy;
