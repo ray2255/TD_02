@@ -21,6 +21,11 @@ enum class GameScene
 	Defeat
 };
 
+const int screenWidth = 1980;
+const int screenHeight = 1080;
+
+constexpr float kGameWidth = 1980.0f;
+constexpr float kGameHeight = 1080.0f;
 
 
 //スローモーションの視覚効果
