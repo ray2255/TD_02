@@ -21,6 +21,11 @@ enum class GameScene
 	Defeat
 };
 
+const int screenWidth = 1980;
+const int screenHeight = 1080;
+
+constexpr float kGameWidth = 1980.0f;
+constexpr float kGameHeight = 1080.0f;
 
 
 //スローモーションの視覚効果
@@ -52,8 +57,8 @@ void DrawSlowMotionCircle(Vector2 center, int framesLeft, int totalFrames)
 	radiusRate = radiusRate * radiusRate * (3.0f - 2.0f * radiusRate);
 
 	// 1280 × 720 の画面で、プレイヤーから最も遠い角までの距離
-	const float farX = std::fmax(std::fabs(center.x), std::fabs(1280.0f - center.x));
-	const float farY = std::fmax(std::fabs(center.y), std::fabs(720.0f - center.y));
+	const float farX = std::fmax(std::fabs(center.x), std::fabs(kGameWidth - center.x));
+	const float farY = std::fmax(std::fabs(center.y), std::fabs(kGameHeight - center.y));
 	const float maxRadius = std::sqrt(farX * farX + farY * farY) + 2.0f;
 
 	const int radius = static_cast<int>(maxRadius * radiusRate);
@@ -67,9 +72,6 @@ void DrawSlowMotionCircle(Vector2 center, int framesLeft, int totalFrames)
 		);
 	}
 }
-
-int screenWidth = GetSystemMetrics(SM_CXSCREEN);
-int screenHeight = GetSystemMetrics(SM_CYSCREEN);
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
@@ -172,8 +174,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		if (scene == GameScene::Title)
 		{
 			// 背景を画面全体に描画し、中央にロゴを重ねる
-			Novice::DrawSprite(0, 0, titleBackground,
-				1280.0f / 1980.0f, 720.0f / 1080.0f, 0.0f, WHITE);
+			Novice::DrawSprite(0, 0,
+				titleBackground,
+				1.0f,1.0f,
+				0.0f, WHITE);
 
 			Novice::DrawSprite(371, 15, titleLogo,
 				0.5f, 0.5f, 0.0f, WHITE);
@@ -196,7 +200,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			const bool won = (scene == GameScene::Victory);
 			const unsigned int background = won ? 0x16382CFF : 0x381B24FF;
 
-			Novice::DrawBox(0, 0, 1280, 720, 0.0f, background, kFillModeSolid);
+			Novice::DrawBox(0, 0, screenWidth, screenHeight, 0.0f, background, kFillModeSolid);
 			Novice::ScreenPrintf(570, 270, won ? "VICTORY!" : "GAME OVER");
 			Novice::ScreenPrintf(510, 350, "R     : Retry");
 			Novice::ScreenPrintf(510, 380, "ENTER : Back to Title");
@@ -335,7 +339,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}
 			player.Draw(camera);
 			const int groundScreenY = static_cast<int>(600.0f - camera.y);
-			Novice::DrawLine(0, groundScreenY, 1280, groundScreenY, 0xFFFFFFFF);
+			Novice::DrawLine(0, groundScreenY, screenWidth, groundScreenY, 0xFFFFFFFF);
 			DrawSlowMotionCircle(
 				WorldToScreen(player.GetCenter(), camera),
 				slowMotionLeft,
@@ -363,8 +367,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}
 			else if (isPaused)
 			{
-				Novice::DrawSprite(0, 0, pauseBackground,
-					1280.0f / 1980.0f, 720.0f / 1080.0f, 0.0f, WHITE);
+				Novice::DrawSprite(0, 0, 
+					pauseBackground,
+					1.0f,1.0f,
+					0.0f, WHITE);
 
 				// 元画像は1280×200、表示サイズは384×60
 				constexpr int buttonX = 448;
