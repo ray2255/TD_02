@@ -23,7 +23,7 @@ enum class GameScene
 
 
 
-constexpr float kGameWidth = 1980.0f;
+constexpr float kGameWidth = 1920.0f;
 constexpr float kGameHeight = 1080.0f;
 
 
@@ -87,6 +87,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	TrainingDummy trainingDummy;
 	GameScene scene = GameScene::Title;
 	Vector2 camera = { 0.0f, kGroundCameraY };
+	Vector2 viewCamera = camera;
 	// Enemy生成
 	Enemy enemy;
 
@@ -96,6 +97,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	bool isRunning = true;
 
 	bool isPaused = false;
+	bool showDebug = false;
 
 	constexpr int kSlowMotionFrame = 300;
 	constexpr int kWorldStep = 4;
@@ -147,6 +149,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}
 			isPaused = false;
 			camera = { 0.0f, kGroundCameraY };
+			viewCamera = camera;
 			trainingDummy.Initialize(dummyStart);
 			slowMotionLeft = 0;
 			isTrainingDummyActive = false;
@@ -165,6 +168,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		// キー入力を受け取る
 		std::memcpy(preKeys, keys, sizeof(keys));
 		Novice::GetHitKeyStateAll(keys);
+		// プレイ中にF5を押した瞬間だけ表示を切り替える
+		if ((scene == GameScene::Training || scene == GameScene::BossBattle) &&
+			keys[DIK_F5] && !preKeys[DIK_F5])
+		{
+			showDebug = !showDebug;
+		}
 
 		///
 		/// ↓更新処理ここから
@@ -273,10 +282,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 			if (!isPaused)
 			{
-				player.DebugGui();
+				if (showDebug)
+				{
+					player.DebugGui();
+				}
 
 #ifdef USE_IMGUI
-				if (scene == GameScene::Training)
+				if (showDebug && scene == GameScene::Training)
 				{
 					ImGui::Begin("Training Dummy Debug");
 
@@ -319,13 +331,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 					!isSlowMotion || (kSlowMotionFrame - slowMotionLeft) % kWorldStep == 0;
 
 				UpdateCamera(camera, player.GetCenter());
-				player.Update(keys, preKeys, worldSpeed, updateWorld, camera);
+
+				viewCamera = camera;
+				if (scene == GameScene::BossBattle)
+				{
+					const Vector2 shake = enemy.GetWallShakeOffset();
+					viewCamera.x += shake.x;
+					viewCamera.y += shake.y;
+				}
+
+				player.Update(keys, preKeys, worldSpeed, updateWorld, viewCamera);
 				////////////////////////////////////////////////////////////////////
 				if (scene == GameScene::BossBattle)
 				{
 					if (updateWorld)
 					{
-						enemy.Update();
+						enemy.Update(player.GetCenter());
 					}
 
 					CollisionManager::CheckPlayerAndBoss(player, enemy);
@@ -380,17 +401,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 			if (isTrainingDummyActive)
 			{
-				trainingDummy.Draw(camera);
+				trainingDummy.Draw(viewCamera);
 			}
 			if (scene == GameScene::BossBattle)
 			{
-				enemy.Draw(camera);
+				enemy.Draw(viewCamera, showDebug);
 			}
-			player.Draw(camera);
-			const int groundScreenY = static_cast<int>(600.0f - camera.y);
+			player.Draw(viewCamera, showDebug);
+			const int groundScreenY = static_cast<int>(600.0f - viewCamera.y);
 			Novice::DrawLine(0, groundScreenY, 1920, groundScreenY, 0xFFFFFFFF);
 			DrawSlowMotionCircle(
-				WorldToScreen(player.GetCenter(), camera),
+				WorldToScreen(player.GetCenter(), viewCamera),
 				slowMotionLeft,
 				kSlowMotionFrame
 			);
@@ -417,6 +438,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			else if (scene == GameScene::BossBattle && player.IsDead())
 			{
 				scene = GameScene::Defeat;
+			}
+			else if (scene == GameScene::BossBattle && enemy.IsDeathFinished())
+			{
+				scene = GameScene::Victory;
 			}
 			else if (isPaused)
 			{

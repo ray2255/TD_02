@@ -1,13 +1,40 @@
 #include "CollisionManager.h"
 #include "Player.h"
+#include "Camera2D.h"
 #include "Enemy.h"
 #include <cmath>
 
+namespace
+{
+    int GetPartDamage(int baseDamage, int partIndex)
+    {
+        float multiplier = 1.0f;
+
+        if (partIndex == 3 || partIndex == 4)
+        {
+            multiplier = 1.5f;  // 頭・下アゴ
+        }
+        else if (partIndex >= 8 && partIndex <= 15)
+        {
+            multiplier = 0.5f;  // 前脚・爪・後脚
+        }
+
+        return static_cast<int>(std::lround(baseDamage * multiplier));
+    }
+}
+
+
 void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
 {
-    if (player.IsDead())
+    if (player.IsDead() || enemy.state_ == EnemyState::Dying ||
+        enemy.state_ == EnemyState::Dead)
     {
         return;
+    }
+
+    if (!player.IsHammerActive())
+    {
+        enemy.headHitThisSwing_ = false;
     }
 
     // プレイヤーの武器とボスの各部位を判定する
@@ -20,45 +47,100 @@ void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
             continue;
         }
 
-        const Vector2 hitPos = {
-            part.position.x + part.hitOffset.x,
-            part.position.y + part.hitOffset.y
-        };
+        const Vector2 hitPos = enemy.GetPartHitPosition(part);
 
-        if (player.CheckHammerHit(hitPos, part.size, partIndex))
+        const int armorBefore = part.armorHp;
+        Vector2 contact{};
+
+        if (player.CheckHammerHit(hitPos, part.size, partIndex, &contact))
         {
+            const int hpBefore = part.hp;
             if (part.armorHp > 0)
             {
-                const int damage = player.GetHammerDamage(10);
+                const int damage = GetPartDamage(player.GetHammerDamage(10), partIndex);
                 part.armorHp = part.armorHp > damage ? part.armorHp - damage : 0;
                 part.isArmorNotBroken = (part.armorHp > 0);
+                if (armorBefore > 0 && part.armorHp == 0)
+                {
+                    part.armorBreakPoint = contact;
+                    part.armorBreakTimer = 22;
+                }
             }
             else
             {
-                const int damage = player.GetHammerDamage(3);
+                const int damage = GetPartDamage(player.GetHammerDamage(3), partIndex);
                 part.hp = part.hp > damage ? part.hp - damage : 0;
                 player.HealFromHammerHit();
             }
-
+            part.hitPoint = contact;
             part.hitTimer = 10.0f;
+            enemy.RecordPartHit(partIndex, hpBefore, contact, true);
+            if (enemy.state_ == EnemyState::Dying) { return; }
         }
 
         // 同じ部位に重なった弾を一発ずつ処理する
-        while (part.hp > 0 && player.CheckBulletHit(hitPos, part.size))
+        while (part.hp > 0 && player.CheckBulletHit(hitPos, part.size, &contact))
         {
+            const int hpBefore = part.hp;
             if (part.armorHp > 0)
             {
-                part.armorHp = part.armorHp > 3 ? part.armorHp - 3 : 0;
+                const int damage = GetPartDamage(3, partIndex);
+                part.armorHp = part.armorHp > damage ? part.armorHp - damage : 0;
                 part.isArmorNotBroken = (part.armorHp > 0);
+                if (armorBefore > 0 && part.armorHp == 0)
+                {
+                    part.armorBreakPoint = contact;
+                    part.armorBreakTimer = 22;
+                }
             }
             else
             {
-                part.hp = part.hp > 25 ? part.hp - 25 : 0;
+                const int damage = GetPartDamage(25, partIndex);
+                part.hp = part.hp > damage ? part.hp - damage : 0;
             }
-
+            part.hitPoint = contact;
             part.hitTimer = 10.0f;
+            enemy.RecordPartHit(partIndex, hpBefore, contact, false);
+            if (enemy.state_ == EnemyState::Dying) { return; }
         }
     }
+
+    if (enemy.waveAge_ >= 0 && !enemy.waveHitPlayer_)
+    {
+        const Vector2 pos = player.GetHurtboxPosition();
+        const Vector2 size = player.GetHurtboxSize();
+        const float feetY = pos.y + size.y;
+
+        const bool inWaveHeight =
+            feetY >= enemy.kGroundY - enemy.kWaveHeight &&
+            pos.y < enemy.kGroundY;
+
+        if (inWaveHeight)
+        {
+            const float distance =
+                static_cast<float>(enemy.waveAge_) * enemy.kWaveSpeed;
+
+            for (int direction = -1; direction <= 1; direction += 2)
+            {
+                const float x =
+                    enemy.waveOrigin_.x + static_cast<float>(direction) * distance;
+
+                if (x < 0.0f || x > kRoomWidth)
+                {
+                    continue;
+                }
+
+                if (pos.x < x + enemy.kWaveHalfWidth &&
+                    pos.x + size.x > x - enemy.kWaveHalfWidth)
+                {
+                    enemy.waveHitPlayer_ = true;
+                    player.Damage(15, static_cast<float>(direction) * 8.0f, -6.0f);
+                    break;
+                }
+            }
+        }
+    }
+
 
     // ボスの攻撃円とプレイヤーの腰から足までの矩形を判定する
     const AttackHitbox& attack = enemy.attackHitbox_;

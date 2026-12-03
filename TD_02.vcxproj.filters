@@ -37,6 +37,12 @@
     <ClCompile Include="TrainingDummy.cpp">
       <Filter>KamataEngine\ソースファイル</Filter>
     </ClCompile>
+    <ClCompile Include="CollisionManager.cpp">
+      <Filter>KamataEngine\ソースファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Cooldown.cpp">
+      <Filter>KamataEngine\ソースファイル</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="C:\KamataEngine\DirectXGame\audio\Audio.h">
@@ -133,6 +139,15 @@
       <Filter>KamataEngine\ヘッダファイル</Filter>
     </ClInclude>
     <ClInclude Include="Camera2D.h">
+      <Filter>KamataEngine\ヘッダファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="CollisionManager.h">
+      <Filter>KamataEngine\ヘッダファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Cooldown.h">
+      <Filter>KamataEngine\ヘッダファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="DrawPart.h">
       <Filter>KamataEngine\ヘッダファイル</Filter>
     </ClInclude>
   </ItemGroup>

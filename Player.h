@@ -30,7 +30,7 @@ public:
 	void Update(const char* keys, const char* preKeys,float worldSpeed, bool updateWorld, Vector2 camera);
 
 	// 描画
-	void Draw(Vector2 camera)const;
+	void Draw(Vector2 camera, bool showDebug) const;
 
 	Vector2 GetCenter()const{
 		return{
@@ -64,14 +64,14 @@ public:
 
 	void HealFromHammerHit();
 
-	bool CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId = -1);
+	bool CheckHammerHit(Vector2 targetPos, Vector2 targetSize,int targetId = -1, Vector2* hitPoint = nullptr);
 
 	int GetHammerDamage(int baseDamage) const
 	{
 		return baseDamage + (baseDamage * hammerTurns_ + 1) / 2;
 	}
 
-	bool CheckBulletHit(Vector2 targePos, Vector2 targetSize);
+	bool CheckBulletHit(Vector2 targetPos, Vector2 targetSize,Vector2* hitPoint = nullptr);
 
 	bool ConsumePerfectDodge();
 

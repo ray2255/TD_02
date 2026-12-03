@@ -1,6 +1,7 @@
 ﻿#include <Novice.h>
 #include "Player.h"
 #include "Camera2D.h"
+#include "DrawPart.h"
 #include <cmath>
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -8,45 +9,7 @@
 
 namespace {
 	constexpr float kHalfPi = 1.57f;
-	void DrawPart(
-		int texture,
-		int width, int height,
-		Vector2 pivot, Vector2 anchor,
-		float scaleX, float scaleY,
-		float angle,
-		unsigned int color = WHITE
-	)
-	{
-		const float c = std::cos(angle);
-		const float s = std::sin(angle);
-
-
-		auto toScreen = [&](float x, float y)->Vector2
-			{
-				x = (x - pivot.x) * scaleX;
-				y = (y - pivot.y) * scaleY;
-				return{
-					anchor.x + x * c - y * s,
-					anchor.y + x * s + y * c,
-				};
-			};
-		const float w = static_cast<float>(width);
-		const float h = static_cast<float>(height);
-
-		const Vector2 lt = toScreen(0.0f, 0.0f);
-		const Vector2 rt = toScreen(w, 0.0f);
-		const Vector2 lb = toScreen(0.0f, h);
-		const Vector2 rb = toScreen(w, h);
-
-		Novice::DrawQuad(
-			static_cast<int>(lt.x), static_cast<int>(lt.y),
-			static_cast<int>(rt.x), static_cast<int>(rt.y),
-			static_cast<int>(lb.x), static_cast<int>(lb.y),
-			static_cast<int>(rb.x), static_cast<int>(rb.y),
-			0, 0, width, height, texture, color
-		);
-
-	}
+	
 }
 
 void Player::Initialize() {
@@ -599,7 +562,7 @@ Vector2 Player::GetHammerHeadPoint(int index) const
 	};
 }
 //ハンマー　Hit
-bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId)
+bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId, Vector2* hitPoint)
 {
 	if (!isHammerActive_)
 	{
@@ -633,7 +596,11 @@ bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId)
 			{
 				hammerHitStopTimer_ = hammerHitStopFrames_;
 			}
-
+			if (hitPoint)
+			{
+				*hitPoint = { nearX, nearY };
+			}
+			
 			hammerHitTargets_.push_back(targetId);
 			return true;
 		}
@@ -642,7 +609,7 @@ bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId)
 	return false;
 }
 //Bullet Hit
-bool Player::CheckBulletHit(Vector2 targetPos, Vector2 targetSize) {
+bool Player::CheckBulletHit(Vector2 targetPos, Vector2 targetSize, Vector2* hitPoint) {
 	for (int i = 0; i < kMaxBullets_; i++)
 	{
 		if (!bullets_[i].isActive)
@@ -661,7 +628,16 @@ bool Player::CheckBulletHit(Vector2 targetPos, Vector2 targetSize) {
 			bulletBottom>targetPos.y;
 		if (isHit)
 		{
+			if (hitPoint)
+			{
+				const Vector2 p = bullets_[i].position;
+				*hitPoint = {
+					std::fmax(targetPos.x, std::fmin(p.x, targetPos.x + targetSize.x)),
+					std::fmax(targetPos.y, std::fmin(p.y, targetPos.y + targetSize.y))
+				};
+			}
 			bullets_[i].isActive = false;
+			if (hitPoint)
 			return true;
 		}
 
@@ -720,7 +696,7 @@ Vector2 Player::GetMuzzlePosition() const
 	};
 }
 
-void Player::Draw(Vector2 camera)const 
+void Player::Draw(Vector2 camera, bool showDebug)const 
 {
 	constexpr float kBodyScale = 0.5f;//Player大きさ
 	const float face = static_cast<float>(facing_);
@@ -901,18 +877,21 @@ void Player::Draw(Vector2 camera)const
 
 	}
 
+	if (showDebug)
+	{
 #ifdef USE_IMGUI
-	const Vector2 boxPos = WorldToScreen(GetHurtboxPosition(), camera);
-	const Vector2 boxSize = GetHurtboxSize();
+		const Vector2 boxPos = WorldToScreen(GetHurtboxPosition(), camera);
+		const Vector2 boxSize = GetHurtboxSize();
 
-	Novice::DrawBox(
-		static_cast<int>(boxPos.x),
-		static_cast<int>(boxPos.y),
-		static_cast<int>(boxSize.x),
-		static_cast<int>(boxSize.y),
-		0.0f, 0x50FF80FF, kFillModeWireFrame
-	);
+		Novice::DrawBox(
+			static_cast<int>(boxPos.x),
+			static_cast<int>(boxPos.y),
+			static_cast<int>(boxSize.x),
+			static_cast<int>(boxSize.y),
+			0.0f, 0x50FF80FF, kFillModeWireFrame
+		);
 #endif
+	}
 
 
 }

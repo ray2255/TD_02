@@ -224,10 +224,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="C:\KamataEngine\Adapter\Novice.h" />
     <ClInclude Include="Camera2D.h" />
     <ClInclude Include="CollisionManager.h" />
+    <ClInclude Include="DrawPart.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Cooldown.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="TrainingDummy.h" />
+    <ClInclude Include="TrainingRoom.h" />
     <ClInclude Include="Vector2.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
