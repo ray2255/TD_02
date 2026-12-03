@@ -97,7 +97,8 @@ void Player::Initialize() {
 
 	airVelocity_ = 0.0f;
 
-	hasHammerHit_ = false;
+	hammerHitTargets_.clear();
+	hasHealedThisSwing_ = false;
 
 	hammerHitStopTimer_ = 0;
 
@@ -300,7 +301,8 @@ void Player::Update(const char* keys, const char* preKeys,
 				attackTimer_ = 0;
 				hammerHitStopTimer_ = 0;
 				isHammerActive_ = false;
-				hasHammerHit_ = false;
+				hammerHitTargets_.clear();
+				hasHealedThisSwing_ = false;
 
 				if (isGrounded_)
 				{
@@ -564,10 +566,12 @@ bool Player::ConsumePerfectDodge() {
 }
 
 void Player::HealFromHammerHit() {
-	if (state_ == PlayerState::Dead)
+	if (state_ == PlayerState::Dead || hasHealedThisSwing_)
 	{
 		return;
 	}
+
+	hasHealedThisSwing_ = true;
 
 	const float healAmount = kHammerBaseHeal_ + kHammerHealPerTurn_ * static_cast<float>(hammerTurns_);
 	const float hpBefore = hp_;
@@ -595,14 +599,23 @@ Vector2 Player::GetHammerHeadPoint(int index) const
 	};
 }
 //ハンマー　Hit
-bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize)
+bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId)
 {
-	if (!isHammerActive_ || hasHammerHit_)
+	if (!isHammerActive_)
 	{
 		return false;
 	}
 
-	for (int i = -1; i <= 1; i++)
+	// 同じ攻撃で命中済みの部位は飛ばす
+	for (int hitId : hammerHitTargets_)
+	{
+		if (hitId == targetId)
+		{
+			return false;
+		}
+	}
+
+	for (int i = -1; i <= 1; ++i)
 	{
 		const Vector2 p = GetHammerHeadPoint(i);
 
@@ -615,8 +628,13 @@ bool Player::CheckHammerHit(Vector2 targetPos, Vector2 targetSize)
 
 		if (dx * dx + dy * dy <= kHeadRadius_ * kHeadRadius_)
 		{
-			hasHammerHit_ = true;
-			hammerHitStopTimer_ = hammerHitStopFrames_;
+			// 最初に命中した部位でだけヒットストップを開始する
+			if (hammerHitTargets_.empty())
+			{
+				hammerHitStopTimer_ = hammerHitStopFrames_;
+			}
+
+			hammerHitTargets_.push_back(targetId);
 			return true;
 		}
 	}

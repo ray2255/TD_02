@@ -1,5 +1,6 @@
 #pragma once
 #include "Vector2.h"
+#include <vector>
 enum class PlayerState
 {
 	Normal,
@@ -63,7 +64,7 @@ public:
 
 	void HealFromHammerHit();
 
-	bool CheckHammerHit(Vector2 targetPos, Vector2 targetSize);
+	bool CheckHammerHit(Vector2 targetPos, Vector2 targetSize, int targetId = -1);
 
 	int GetHammerDamage(int baseDamage) const
 	{
@@ -160,7 +161,8 @@ private:
 
 	float airVelocity_ = 0.0f;// 空中の横移動速度
 
-	bool hasHammerHit_ = false;// 1回の攻撃ですでに命中したか
+	std::vector<int> hammerHitTargets_;  // 今回の攻撃で命中した部位番号
+	bool hasHealedThisSwing_ = false;    // 今回の攻撃で吸収回復したか
 
 
 	int hammerHitStopTimer_ = 0;

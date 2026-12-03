@@ -192,7 +192,7 @@ void Enemy::Attack(EnemyAtteck attack) {
 	hasHitPlayer_ = false; // ★攻撃開始時にリセット
 }
 
-void Enemy::Draw() const {
+void Enemy::Draw(Vector2 camera) const {
 	// 描画したい順番に番号を並べる（奥にしたい10〜13を先に書く）
 	const int drawOrder[kbossparts] = {
 		10, 11,12, 13,
@@ -208,8 +208,8 @@ void Enemy::Draw() const {
 
 		// 本体
 		Novice::DrawSprite(
-			(int)parts_[index].position.x,
-			(int)parts_[index].position.y,
+			static_cast<int>(parts_[index].position.x - camera.x),
+			static_cast<int>(parts_[index].position.y - camera.y),
 			parts_[index].bodyTexture,
 			1.0f, 1.0f,
 			parts_[index].angle,
@@ -219,8 +219,8 @@ void Enemy::Draw() const {
 		// 装甲（耐久値が残っているときだけ描画）
 		if (parts_[index].armorHp > 0) {
 			Novice::DrawSprite(
-				(int)parts_[index].position.x,
-				(int)parts_[index].position.y,
+				static_cast<int>(parts_[index].position.x - camera.x),
+				static_cast<int>(parts_[index].position.y - camera.y),
 				parts_[index].armorTexture,
 				1.0f, 1.0f,
 				parts_[index].angle,
@@ -230,10 +230,10 @@ void Enemy::Draw() const {
 	}
 	if (attackHitbox_.isActive) {
 		Novice::DrawEllipse(
-			(int)attackHitbox_.center.x,
-			(int)attackHitbox_.center.y,
-			(int)attackHitbox_.radius,
-			(int)attackHitbox_.radius,
+			static_cast<int>(attackHitbox_.center.x - camera.x),
+			static_cast<int>(attackHitbox_.center.y - camera.y),
+			static_cast<int>(attackHitbox_.radius),
+			static_cast<int>(attackHitbox_.radius),
 			0.0f,
 			0xFF000088, // 半透明の赤
 			kFillModeSolid
@@ -246,10 +246,10 @@ void Enemy::Draw() const {
 			unsigned int color = (parts_[i].hitTimer > 0) ? 0xFF0000FF : 0x00FF00FF;
 
 			Novice::DrawBox(
-				(int)(parts_[i].position.x + parts_[i].hitOffset.x),
-				(int)(parts_[i].position.y + parts_[i].hitOffset.y),
-				(int)parts_[i].size.x,
-				(int)parts_[i].size.y,
+				static_cast<int>(parts_[i].position.x + parts_[i].hitOffset.x - camera.x),
+				static_cast<int>(parts_[i].position.y + parts_[i].hitOffset.y - camera.y),
+				static_cast<int>(parts_[i].size.x),
+				static_cast<int>(parts_[i].size.y),
 				0.0f,
 				color, // ★ここを color に変更
 				kFillModeWireFrame
@@ -298,23 +298,23 @@ void Enemy::Update() {
 	
 	
 	//////////////////////////////////////////////////////////////
-	// キー入力結果を受け取る箱
-	char keys[256] = { 0 };
-	char preKeys[256] = { 0 };
-	Novice::GetHitKeyStateAll(keys);
+	//// キー入力結果を受け取る箱
+	//char keys[256] = { 0 };
+	//char preKeys[256] = { 0 };
+	//Novice::GetHitKeyStateAll(keys);
 	// デバッグ用：Aキーを押した瞬間に 0番の装甲耐久値を 0 にする
-	if (keys[DIK_A] && preKeys[DIK_A] == 0) {
-		parts_[0].armorHp = 0;
-	}
-	if (keys[DIK_B] && preKeys[DIK_B] == 0) {
-		Attack(EnemyAtteck::bite);
-	}
-	if (keys[DIK_V] && preKeys[DIK_V] == 0) {
-		Attack(EnemyAtteck::Tellslam);
-	}
-	if (keys[DIK_N] && preKeys[DIK_N] == 0) {
-		Attack(EnemyAtteck::Rush);
-	}
+	//if (keys[DIK_A] && preKeys[DIK_A] == 0) {
+	//	parts_[0].armorHp = 0;
+	//}
+	//if (keys[DIK_B] && preKeys[DIK_B] == 0) {
+	//	Attack(EnemyAtteck::bite);
+	//}
+	//if (keys[DIK_V] && preKeys[DIK_V] == 0) {
+	//	Attack(EnemyAtteck::Tellslam);
+	//}
+	//if (keys[DIK_N] && preKeys[DIK_N] == 0) {
+	//	Attack(EnemyAtteck::Rush);
+	//}
 
 
 
@@ -393,6 +393,10 @@ void Enemy::Update() {
 				state_ = EnemyState::Idle;
 				currentAttack_ = EnemyAtteck::Normal;
 				attackTimer_ = 0.0f;
+
+				attackHitbox_ = {};
+				hasHitPlayer_ = false;
+				attackCooldown_ = Cooldown(120);
 
 				parts_[1].localPosition.x = parts_[1].baseLocalPosition.x;
 				parts_[1].localPosition.y = parts_[1].baseLocalPosition.y;
@@ -540,8 +544,13 @@ void Enemy::Update() {
 		parts_[4].position.y = jointWorldY - (jawPivot.x * s4 + jawPivot.y * c4);
 	}
 	// デバッグ用：マウスカーソルが当たったら枠が赤くなるかテスト
-	int mouseX = 0, mouseY = 0;
-	Novice::GetMousePosition(&mouseX, &mouseY);
-	CheckHitParts({ (float)mouseX, (float)mouseY }, 10.0f);
+	// 命中した部位の色を元に戻す
+	for (BossParts& part : parts_)
+	{
+		if (part.hitTimer > 0.0f)
+		{
+			part.hitTimer -= 1.0f;
+		}
+	}
 	
 }

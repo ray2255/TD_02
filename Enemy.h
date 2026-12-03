@@ -56,6 +56,7 @@ struct BossParts
 const int kbossparts = 16;//ボスの部位
 class Enemy
 {
+	friend class CollisionManager;
 public:
 	// 初期化
 	void Initialize();
@@ -64,7 +65,7 @@ public:
 	void Update();
 
 	// 描画
-	void Draw()const;
+	void Draw(Vector2 camera)const;
 	//移動
 	void Move(const Vector2& delta);
 

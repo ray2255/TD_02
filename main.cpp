@@ -3,7 +3,7 @@
 #include "Enemy.h"
 #include "Camera2D.h"
 #include "TrainingDummy.h"
-#include "Enemy.h"
+#include "CollisionManager.h"
 #include <cmath>
 #include <cstring>
 #ifdef USE_IMGUI
@@ -51,9 +51,9 @@ void DrawSlowMotionCircle(Vector2 center, int framesLeft, int totalFrames)
 	// 円の広がり始めと止まり際を滑らかにする
 	radiusRate = radiusRate * radiusRate * (3.0f - 2.0f * radiusRate);
 
-	// 1280 × 720 の画面で、プレイヤーから最も遠い角までの距離
-	const float farX = std::fmax(std::fabs(center.x), std::fabs(1280.0f - center.x));
-	const float farY = std::fmax(std::fabs(center.y), std::fabs(720.0f - center.y));
+	// 1920 × 1080 の画面で、プレイヤーから最も遠い角までの距離
+	const float farX = std::fmax(std::fabs(center.x), std::fabs(1920.0f - center.x));
+	const float farY = std::fmax(std::fabs(center.y), std::fabs(1080.0f - center.y));
 	const float maxRadius = std::sqrt(farX * farX + farY * farY) + 2.0f;
 
 	const int radius = static_cast<int>(maxRadius * radiusRate);
@@ -68,8 +68,8 @@ void DrawSlowMotionCircle(Vector2 center, int framesLeft, int totalFrames)
 	}
 }
 
-constexpr int screenWidth = 1280;
-constexpr int screenHeight = 720;
+constexpr int screenWidth = 1920;
+constexpr int screenHeight = 1080;
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
@@ -82,7 +82,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	Player player;
 	TrainingDummy trainingDummy;
 	GameScene scene = GameScene::Title;
-	Vector2 camera = { 0.0f, 0.0f };
+	Vector2 camera = { 0.0f, kGroundCameraY };
 	// Enemy生成
 	Enemy enemy;
 
@@ -122,18 +122,30 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		Novice::LoadTexture("./Resources/UI/endgame1.png")
 	};
 
+	// ゲームオーバー画面の画像
+	const int gameOverTexture =
+		Novice::LoadTexture("./Resources/UI/GameOver1.png");
+
+	const int retryTextures[2] = {
+		Novice::LoadTexture("./Resources/UI/retry0.png"),
+		Novice::LoadTexture("./Resources/UI/retry1.png")
+	};
+
 	bool wasMenuMouseDown = false;
 
 	// タイトルから開始するときと、リトライするときに使う
 	auto startStage = [&](GameScene nextScene)
 		{
 			player.Initialize();
-			enemy.Initialize();
+			if (nextScene == GameScene::BossBattle)
+			{
+				enemy.Initialize();
+			}
 			isPaused = false;
-			camera = { 0.0f, 0.0f };
+			camera = { 0.0f, kGroundCameraY };
 			trainingDummy.Initialize(dummyStart);
 			slowMotionLeft = 0;
-			isTrainingDummyActive = (nextScene == GameScene::BossBattle);
+			isTrainingDummyActive = false;
 			scene = nextScene;
 		};
 
@@ -163,40 +175,72 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		const bool menuClicked = menuMouseDown && !wasMenuMouseDown;
 		wasMenuMouseDown = menuMouseDown;
 
+		// 元画像は1280×200、表示サイズは384×60
+		constexpr int buttonW = 384;
+		constexpr int buttonH = 60;
+		constexpr int buttonX = (screenWidth - buttonW) / 2;
+
+		auto drawMenuButton = [&](int y, const int(&textures)[2]) -> bool
+			{
+				const bool hovered =
+					menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
+					menuMouseY >= y && menuMouseY < y + buttonH;
+
+				const int texture = textures[hovered ? 1 : 0];
+				Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
+
+				return hovered && menuClicked;
+			};
 
 		const bool enterPressed = keys[DIK_RETURN] && !preKeys[DIK_RETURN];
 		const bool escapePressed = keys[DIK_ESCAPE] && !preKeys[DIK_ESCAPE];
-		const bool bossPressed = keys[DIK_B] && !preKeys[DIK_B];
 		const bool retryPressed = keys[DIK_R] && !preKeys[DIK_R];
 
 		if (scene == GameScene::Title)
 		{
 			// 背景を画面全体に描画し、中央にロゴを重ねる
-			Novice::DrawSprite(0, 0, titleBackground,
-				1280.0f / 1980.0f, 720.0f / 1080.0f, 0.0f, WHITE);
+			Novice::DrawSprite(-30, 0, titleBackground, 1.0f, 1.0f, 0.0f, WHITE);
+			Novice::DrawSprite(556, 23, titleLogo, 0.75f, 0.75f, 0.0f, WHITE);
 
-			Novice::DrawSprite(371, 15, titleLogo,
-				0.5f, 0.5f, 0.0f, WHITE);
+			bool anyKeyPressed = false;
 
-			if (enterPressed)
+			for (int i = 0; i < 256; ++i)
+			{
+				if (keys[i] && !preKeys[i])
+				{
+					anyKeyPressed = true;
+					break;
+				}
+			}
+
+			if (anyKeyPressed)
 			{
 				startStage(GameScene::Training);
 			}
-			else if (bossPressed)
+		}
+		else if (scene == GameScene::Defeat)
+		{
+			Novice::DrawSprite(-30, 0, gameOverTexture, 1.0f, 1.0f, 0.0f, WHITE);
+
+			const bool retryClicked = drawMenuButton(540, retryTextures);
+			const bool titleClicked = drawMenuButton(650, backTitleTextures);
+
+			if (retryClicked || retryPressed)
 			{
 				startStage(GameScene::BossBattle);
+				player.SyncMouseAfterPause();
 			}
-			else if (escapePressed)
+			else if (titleClicked || enterPressed || escapePressed)
 			{
-				isRunning = false;
+				scene = GameScene::Title;
 			}
 		}
-		else if (scene == GameScene::Victory || scene == GameScene::Defeat)
+		else if (scene == GameScene::Victory)
 		{
 			const bool won = (scene == GameScene::Victory);
 			const unsigned int background = won ? 0x16382CFF : 0x381B24FF;
 
-			Novice::DrawBox(0, 0, 1280, 720, 0.0f, background, kFillModeSolid);
+			Novice::DrawBox(0, 0, screenWidth, screenHeight, 0.0f, background, kFillModeSolid);
 			Novice::ScreenPrintf(570, 270, won ? "VICTORY!" : "GAME OVER");
 			Novice::ScreenPrintf(510, 350, "R     : Retry");
 			Novice::ScreenPrintf(510, 380, "ENTER : Back to Title");
@@ -273,9 +317,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				UpdateCamera(camera, player.GetCenter());
 				player.Update(keys, preKeys, worldSpeed, updateWorld, camera);
 				////////////////////////////////////////////////////////////////////
-				if (scene == GameScene::Training && updateWorld)
+				if (scene == GameScene::BossBattle)
 				{
-					enemy.Update();
+					if (updateWorld)
+					{
+						enemy.Update();
+					}
+
+					CollisionManager::CheckPlayerAndBoss(player, enemy);
 				}
 				// 当たり判定
 				if (isTrainingDummyActive)
@@ -329,13 +378,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			{
 				trainingDummy.Draw(camera);
 			}
-			if (scene == GameScene::Training)
+			if (scene == GameScene::BossBattle)
 			{
-				enemy.Draw();
+				enemy.Draw(camera);
 			}
 			player.Draw(camera);
 			const int groundScreenY = static_cast<int>(600.0f - camera.y);
-			Novice::DrawLine(0, groundScreenY, 1280, groundScreenY, 0xFFFFFFFF);
+			Novice::DrawLine(0, groundScreenY, 1920, groundScreenY, 0xFFFFFFFF);
 			DrawSlowMotionCircle(
 				WorldToScreen(player.GetCenter(), camera),
 				slowMotionLeft,
@@ -353,39 +402,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}*/
 
 			// 勝敗判定はボス戦だけ
-			if (scene == GameScene::BossBattle && player.IsDead())
+			const float playerRight =
+				player.GetHurtboxPosition().x + player.GetHurtboxSize().x;
+
+			if (scene == GameScene::Training && !isPaused && playerRight >= kRoomWidth)
+			{
+				// 訓練場の右端に到達したらボス戦へ進む
+				startStage(GameScene::BossBattle);
+			}
+			else if (scene == GameScene::BossBattle && player.IsDead())
 			{
 				scene = GameScene::Defeat;
 			}
-			else if (scene == GameScene::BossBattle && trainingDummy.IsDefeated())
-			{
-				scene = GameScene::Victory;
-			}
 			else if (isPaused)
 			{
-				Novice::DrawSprite(0, 0, pauseBackground,
-					1280.0f / 1980.0f, 720.0f / 1080.0f, 0.0f, WHITE);
+				Novice::DrawSprite(-30, 0, pauseBackground, 1.0f, 1.0f, 0.0f, WHITE);
 
-				// 元画像は1280×200、表示サイズは384×60
-				constexpr int buttonX = 448;
-				constexpr int buttonW = 384;
-				constexpr int buttonH = 60;
 
-				auto drawMenuButton = [&](int y, const int(&textures)[2]) -> bool
-					{
-						const bool hovered =
-							menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
-							menuMouseY >= y && menuMouseY < y + buttonH;
-
-						const int texture = textures[hovered ? 1 : 0];
-						Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
-
-						return hovered && menuClicked;
-					};
-
-				const bool resumeClicked = drawMenuButton(260, resumeTextures);
-				const bool titleClicked = drawMenuButton(350, backTitleTextures);
-				const bool exitClicked = drawMenuButton(440, exitTextures);
+				const bool resumeClicked = drawMenuButton(390, resumeTextures);
+				const bool titleClicked = drawMenuButton(500, backTitleTextures);
+				const bool exitClicked = drawMenuButton(610, exitTextures);
 
 				if (resumeClicked)
 				{
