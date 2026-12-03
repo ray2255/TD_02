@@ -102,5 +102,7 @@ private:
 	float attackTimer_ = 0.0f;
 
 	float speed = 2.5f;
+
+	float groundY_ = 620.0f;//地面のY座標(仮)
 };
 

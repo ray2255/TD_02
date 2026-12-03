@@ -142,7 +142,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	auto startStage = [&](GameScene nextScene)
 		{
 			player.Initialize();
-			if (nextScene == GameScene::BossBattle)
+			if (nextScene == GameScene::Training)
 			{
 				enemy.Initialize();
 			}
@@ -322,7 +322,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				UpdateCamera(camera, player.GetCenter());
 				player.Update(keys, preKeys, worldSpeed, updateWorld, camera);
 				////////////////////////////////////////////////////////////////////
-				if (scene == GameScene::BossBattle)
+				if (scene == GameScene::Training)
 				{
 					if (updateWorld)
 					{
@@ -381,14 +381,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			//背景
 			Novice::DrawSprite(
 				static_cast<int>(-camera.x),
-				static_cast<int>(-camera.y),
+				static_cast<int>(kGroundCameraY - camera.y)-200,
 				BossBackground,
 				1.0f, 1.0f,
 				0.0f, WHITE
 			);
 			Novice::DrawSprite(
 				static_cast<int>((screenWidth )-camera.x),
-				static_cast<int>(-camera.y),
+				static_cast<int>(kGroundCameraY - camera.y)-200,
 				BossBackground,
 				1.0f, 1.0f,
 				0.0f, WHITE
@@ -399,13 +399,21 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			{
 				trainingDummy.Draw(camera);
 			}
-			if (scene == GameScene::BossBattle)
+			if (scene == GameScene::Training)
 			{
 				enemy.Draw(camera);
 			}
 			player.Draw(camera);
-			const int groundScreenY = static_cast<int>(600.0f - camera.y);
-			Novice::DrawLine(0, groundScreenY, 1920, groundScreenY, 0xFFFFFFFF);
+			//const int kgroundScreenY = static_cast<int>(player.GetGroundY() - camera.y);
+
+			/*
+			Novice::DrawLine(
+				0, kgroundScreenY,
+				screenWidth, kgroundScreenY,
+				0xFFFFFFFF
+			);
+			*/
+
 			DrawSlowMotionCircle(
 				WorldToScreen(player.GetCenter(), camera),
 				slowMotionLeft,
@@ -445,23 +453,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 					0.0f, WHITE);
 
 				// 元画像は1280×200、表示サイズは384×60
-				constexpr int buttonX = 990;
-				constexpr int buttonW = 384;
-				constexpr int buttonH = 60;
+				
 
-				auto drawMenuButton = [&](int y, const int(&textures)[2]) -> bool
-					{
-						const bool hovered =
-							menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
-							menuMouseY >= y && menuMouseY < y + buttonH;
+				
 
-						const int texture = textures[hovered ? 1 : 0];
-						Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
-
-
-				const bool resumeClicked = drawMenuButton(390, resumeTextures);
-				const bool titleClicked = drawMenuButton(500, backTitleTextures);
-				const bool exitClicked = drawMenuButton(610, exitTextures);
+				const bool resumeClicked = drawMenuButton(540, resumeTextures);
+				const bool titleClicked = drawMenuButton(630, backTitleTextures);
+				const bool exitClicked = drawMenuButton(720, exitTextures);
 
 				if (resumeClicked)
 				{
@@ -479,6 +477,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				}
 			}
 		}
+			
+		
 		///
 		/// ↑描画処理ここまで
 		/// 
