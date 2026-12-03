@@ -2,6 +2,7 @@
 #include "Player.h"
 #include "Camera2D.h"
 #include "TrainingDummy.h"
+#include "Enemy.h"
 #include <cmath>
 #include <cstring>
 #ifdef USE_IMGUI
