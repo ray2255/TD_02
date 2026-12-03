@@ -68,8 +68,8 @@ void DrawSlowMotionCircle(Vector2 center, int framesLeft, int totalFrames)
 	}
 }
 
-constexpr int screenWidth = 1280;
-constexpr int screenHeight = 720;
+int screenWidth = GetSystemMetrics(SM_CXSCREEN);
+int screenHeight = GetSystemMetrics(SM_CYSCREEN);
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
