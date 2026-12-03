@@ -2,7 +2,7 @@
 #include "Vector2.h"
 #include <cmath>
 
-constexpr float kRoomWidth = 2400.0f;  // 房间宽度，之后按地图调整
+constexpr float kRoomWidth = 2400.0f;  
 
 inline Vector2 WorldToScreen(Vector2 worldPos, Vector2 camera)
 {
@@ -28,7 +28,7 @@ inline void UpdateCamera(Vector2& camera, Vector2 playerCenter)
         targetX = playerCenter.x - kFollowLeft;
     }
 
-    // 镜头最多移动到房间右边缘
+
     const float maxCameraX = std::fmax(0.0f, kRoomWidth - kScreenWidth);
     targetX = std::fmax(0.0f, std::fmin(targetX, maxCameraX));
 
