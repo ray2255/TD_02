@@ -112,6 +112,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	const int titleBackground = Novice::LoadTexture("./Resources/UI/gunmerTitle.png");
 	const int titleLogo = Novice::LoadTexture("./Resources/UI/gunmer.png");
 	const int pauseBackground = Novice::LoadTexture("./Resources/UI/menuScreen.png");
+	const int BossBackground = Novice::LoadTexture("./Resources/UI/Bossbackgraund.png");
 
 	const int resumeTextures[2] = {
 		Novice::LoadTexture("./Resources/UI/restart0.png"),
@@ -377,6 +378,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			///
 			/// ↓描画処理ここから
 			///
+			//背景
+			Novice::DrawSprite(
+				static_cast<int>(-camera.x),
+				static_cast<int>(-camera.y),
+				BossBackground,
+				1.0f, 1.0f,
+				0.0f, WHITE
+			);
+			Novice::DrawSprite(
+				static_cast<int>((screenWidth )-camera.x),
+				static_cast<int>(-camera.y),
+				BossBackground,
+				1.0f, 1.0f,
+				0.0f, WHITE
+			);
+
 
 			if (isTrainingDummyActive)
 			{
@@ -394,6 +411,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				slowMotionLeft,
 				kSlowMotionFrame
 			);
+			
 			player.DrawHUD();
 			if (!isPaused&&slowMotionLeft>0)
 			{
@@ -418,9 +436,27 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			{
 				scene = GameScene::Defeat;
 			}
+			//ポーズ画面（メニュー画面）
 			else if (isPaused)
 			{
-				Novice::DrawSprite(-30, 0, pauseBackground, 1.0f, 1.0f, 0.0f, WHITE);
+				Novice::DrawSprite(0, 0, 
+					pauseBackground,
+					1.0f,1.0f,
+					0.0f, WHITE);
+
+				// 元画像は1280×200、表示サイズは384×60
+				constexpr int buttonX = 990;
+				constexpr int buttonW = 384;
+				constexpr int buttonH = 60;
+
+				auto drawMenuButton = [&](int y, const int(&textures)[2]) -> bool
+					{
+						const bool hovered =
+							menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
+							menuMouseY >= y && menuMouseY < y + buttonH;
+
+						const int texture = textures[hovered ? 1 : 0];
+						Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
 
 
 				const bool resumeClicked = drawMenuButton(390, resumeTextures);

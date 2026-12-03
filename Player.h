@@ -80,7 +80,7 @@ public:
 	bool IsDead()const {
 		return state_ == PlayerState::Dead;
 	}
-
+	float GetGroundY() const { return groundY_; }
 private:
 	PlayerState state_ = PlayerState::Normal;//初期状態
 
@@ -114,7 +114,7 @@ private:
 
 	float jumpPower_ = 15.0f;//ジャンプ力
 
-	float groundY_ = 600.0f;//地面のY座標(仮)
+	float groundY_ = 870.0f;//地面のY座標(仮)
 
 	int attackTimer_ = 0;// ハンマー攻撃の経過フレーム
 
