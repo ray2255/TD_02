@@ -299,22 +299,20 @@ void Enemy::Update() {
 	
 	//////////////////////////////////////////////////////////////
 	//// キー入力結果を受け取る箱
-	//char keys[256] = { 0 };
-	//char preKeys[256] = { 0 };
-	//Novice::GetHitKeyStateAll(keys);
-	// デバッグ用：Aキーを押した瞬間に 0番の装甲耐久値を 0 にする
-	//if (keys[DIK_A] && preKeys[DIK_A] == 0) {
-	//	parts_[0].armorHp = 0;
-	//}
-	//if (keys[DIK_B] && preKeys[DIK_B] == 0) {
-	//	Attack(EnemyAtteck::bite);
-	//}
-	//if (keys[DIK_V] && preKeys[DIK_V] == 0) {
-	//	Attack(EnemyAtteck::Tellslam);
-	//}
-	//if (keys[DIK_N] && preKeys[DIK_N] == 0) {
-	//	Attack(EnemyAtteck::Rush);
-	//}
+	char keys[256] = { 0 };
+	char preKeys[256] = { 0 };
+	Novice::GetHitKeyStateAll(keys);
+	 //デバッグ用：Aキーを押した瞬間に 0番の装甲耐久値を 0 にする
+	
+	if (keys[DIK_B] && preKeys[DIK_B] == 0) {
+		Attack(EnemyAtteck::bite);
+	}
+	if (keys[DIK_V] && preKeys[DIK_V] == 0) {
+		Attack(EnemyAtteck::Tellslam);
+	}
+	if (keys[DIK_N] && preKeys[DIK_N] == 0) {
+		Attack(EnemyAtteck::Rush);
+	}
 
 
 
