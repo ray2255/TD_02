@@ -150,5 +150,8 @@
     <ClInclude Include="DrawPart.h">
       <Filter>KamataEngine\ヘッダファイル</Filter>
     </ClInclude>
+    <ClInclude Include="TrainingRoom.h">
+      <Filter>KamataEngine\ヘッダファイル</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

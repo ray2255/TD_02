@@ -6,6 +6,7 @@
 #include "CollisionManager.h"
 #include <cmath>
 #include <cstring>
+#include "TrainingRoom.h"
 #ifdef USE_IMGUI
 #include <imgui.h>
 #endif
@@ -85,6 +86,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	Player player;
 	TrainingDummy trainingDummy;
+	TrainingRoom trainingRoom;
 	GameScene scene = GameScene::Title;
 	Vector2 camera = { 0.0f, kGroundCameraY };
 	Vector2 viewCamera = camera;
@@ -109,6 +111,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 	// 画像はゲーム起動時に1回だけ読み込む
 	player.LoadTextures();
+	trainingRoom.LoadTextures();
 
 	// タイトルとポーズメニューの画像
 	const int titleBackground = Novice::LoadTexture("./Resources/UI/gunmerTitle.png");
@@ -153,6 +156,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			trainingDummy.Initialize(dummyStart);
 			slowMotionLeft = 0;
 			isTrainingDummyActive = false;
+			trainingRoom.Reset();
 			scene = nextScene;
 		};
 
@@ -269,8 +273,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		else
 		{
-			// Training と BossBattle で共通のプレイヤー処理
-			if (escapePressed)
+			// 看板の入力をプレイヤーの攻撃より先に処理する
+			bool signClicked = menuClicked;
+
+#ifdef  USE_IMGUI
+			if (showDebug&&ImGui::GetIO().WantCaptureMouse)
+			{
+				signClicked = false;
+			}
+#endif 
+			const bool signHandled = scene == GameScene::Training && trainingRoom.HandleInput(
+				player, 
+				signClicked,
+				keys[DIK_LEFT]&& !preKeys[DIK_LEFT], 
+				keys[DIK_RIGHT]&& !preKeys[DIK_RIGHT], 
+				escapePressed
+			);
+			if (escapePressed && !signHandled)
 			{
 				isPaused = !isPaused;
 
@@ -280,8 +299,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				}
 			}
 
-			if (!isPaused)
+			const bool updateGame = !isPaused && !signHandled;
+
+
+			if (updateGame)
 			{
+				if (scene == GameScene::Training)
+				{
+					trainingRoom.UpdateGlow();
+				}
+
 				if (showDebug)
 				{
 					player.DebugGui();
@@ -399,6 +426,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			/// ↓描画処理ここから
 			///
 
+			const bool isBossBattle = (scene == GameScene::BossBattle);
+			const bool showSignGlow = scene == GameScene::Training && !isPaused && trainingRoom.CanRead(player);
+
+			trainingRoom.DrawWorld(viewCamera, showSignGlow, isBossBattle);
+
 			if (isTrainingDummyActive)
 			{
 				trainingDummy.Draw(viewCamera);
@@ -409,17 +441,29 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}
 			player.Draw(viewCamera, showDebug);
 			const int groundScreenY = static_cast<int>(600.0f - viewCamera.y);
-			Novice::DrawLine(0, groundScreenY, 1920, groundScreenY, 0xFFFFFFFF);
+
+			if (showDebug)
+			{
+				Novice::DrawLine(0, groundScreenY, 1920, groundScreenY, 0xFFFFFFFF);
+			}
+			
 			DrawSlowMotionCircle(
 				WorldToScreen(player.GetCenter(), viewCamera),
 				slowMotionLeft,
 				kSlowMotionFrame
 			);
+
 			player.DrawHUD();
-			if (!isPaused&&slowMotionLeft>0)
+
+			if (scene==GameScene::Training)
+			{
+				trainingRoom.DrawPage();
+			}
+			if (updateGame && slowMotionLeft > 0)
 			{
 				--slowMotionLeft;
 			}
+
 			/*if (slowMotionLeft > 0)
 			{
 				Novice::ScreenPrintf(20, 80, "Slow motion: %d", slowMotionLeft);
@@ -430,7 +474,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			const float playerRight =
 				player.GetHurtboxPosition().x + player.GetHurtboxSize().x;
 
-			if (scene == GameScene::Training && !isPaused && playerRight >= kRoomWidth)
+			if (scene == GameScene::Training && updateGame&&playerRight >= kRoomWidth)
 			{
 				// 訓練場の右端に到達したらボス戦へ進む
 				startStage(GameScene::BossBattle);
