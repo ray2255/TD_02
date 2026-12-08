@@ -150,7 +150,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	};
 
 	bool wasMenuMouseDown = false;
-	bool prePadStart = false; // 追加：前フレームのSTARTボタン状態
+	WORD previousPadButtons = 0; // 追加：前フレームのSTARTボタン状態
 	
 	// タイトルから開始するときと、リトライするときに使う
 	auto startStage = [&](GameScene nextScene)
@@ -193,11 +193,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		/// ↓更新処理ここから
 		/// 
 		//コントローラを取得する
-		XINPUT_STATE state;
-		XInputGetState(0, &state);
-		// コントローラの接続状態を確認する
-		const bool isPadConnected = (XInputGetState(0, &state) == ERROR_SUCCESS);
-		const bool padStartDown = isPadConnected && ((state.Gamepad.wButtons & XINPUT_GAMEPAD_START) != 0);
+		XINPUT_STATE state{};
+		const bool padConnected = XInputGetState(0, &state) == ERROR_SUCCESS;
+		const WORD padButtons = padConnected ? state.Gamepad.wButtons : 0;
+
+		// 今のフレームで新しく押されたボタンだけを取り出す
+		const WORD pressedButtons =static_cast<WORD>(padButtons & ~previousPadButtons);
+
+		previousPadButtons = padButtons;
 		// メニュー用のマウス入力
 		int menuMouseX = 0;
 		int menuMouseY = 0;
@@ -224,12 +227,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				return hovered && menuClicked;
 			};
 
-		const bool enterPressed = keys[DIK_RETURN] && !preKeys[DIK_RETURN] ||
-			state.Gamepad.wButtons & XINPUT_GAMEPAD_A;
-		const bool escapePressed = keys[DIK_ESCAPE] && !preKeys[DIK_ESCAPE] ||
-			(padStartDown && !prePadStart);
-		const bool retryPressed = keys[DIK_R] && !preKeys[DIK_R] ||
-			state.Gamepad.wButtons & XINPUT_GAMEPAD_X;
+		const bool enterPressed =
+			(keys[DIK_RETURN] && !preKeys[DIK_RETURN]) ||
+			(pressedButtons & XINPUT_GAMEPAD_A) != 0;
+
+		const bool escapePressed =
+			(keys[DIK_ESCAPE] && !preKeys[DIK_ESCAPE]) ||
+			(pressedButtons & XINPUT_GAMEPAD_START) != 0;
+
+		const bool retryPressed =
+			(keys[DIK_R] && !preKeys[DIK_R]) ||
+			(pressedButtons & XINPUT_GAMEPAD_X) != 0;
 
 		if (scene == GameScene::Title)
 		{
@@ -248,11 +256,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 			titleGlowFrame = (titleGlowFrame + 1) % kGlowPeriod;
 
-			bool anyKeyPressed = false;
+			bool anyKeyPressed = (pressedButtons & XINPUT_GAMEPAD_A) != 0;
 
 			for (int i = 0; i < 256; ++i)
 			{
-				if (keys[i] && !preKeys[i]|| state.Gamepad.wButtons & XINPUT_GAMEPAD_A)
+				if (keys[i] && !preKeys[i])
 				{
 					anyKeyPressed = true;
 					break;
@@ -311,13 +319,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				signClicked = false;
 			}
 #endif 
-			const bool signHandled = scene == GameScene::Training && trainingRoom.HandleInput(
-				player, 
-				signClicked,
-				keys[DIK_LEFT]&& !preKeys[DIK_LEFT], 
-				keys[DIK_RIGHT]&& !preKeys[DIK_RIGHT], 
-				escapePressed
-			);
+			const bool signHandled = !isPaused &&
+				scene == GameScene::Training &&
+				trainingRoom.HandleInput(
+					player, signClicked,
+					keys[DIK_LEFT] && !preKeys[DIK_LEFT],
+					keys[DIK_RIGHT] && !preKeys[DIK_RIGHT],
+					escapePressed
+				);
 			if (escapePressed && !signHandled)
 			{
 				isPaused = !isPaused;
