@@ -13,7 +13,7 @@ public:
 	void LoadTextures()
 	{
 		background_ = Novice::LoadTexture("./Resources/Training/tutrialstage.png");
-		bossBackground_ = Novice::LoadTexture("./Resources/UI/backgraund.png");
+		bossBackground_ = Novice::LoadTexture("./Resources/UI/backgraund-action1.png");
 		sign_ = Novice::LoadTexture("./Resources/Training/sign.png");
 		pages_[0] = Novice::LoadTexture("./Resources/Training/tutrial0.png");
 		pages_[1] = Novice::LoadTexture("./Resources/Training/tutrial1.png");
