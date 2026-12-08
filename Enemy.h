@@ -112,6 +112,7 @@ private:
 	Vector2 GetPartHitPosition(const BossParts& part)const;
 
 	float walkPhase_ = 0.0f;  // 実際に進んだ距離に合わせて足を動かす
+	int footstepCooldown_ = 0;
 	float gaitWeight_ = 0.0f; // 停止時に足をゆっくり元の位置へ戻す
 
 	AttackHitbox attackHitbox_{}; // 現在の攻撃当たり判定（複数必要なら配列にする）

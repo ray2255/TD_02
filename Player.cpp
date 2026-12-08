@@ -1,6 +1,7 @@
 ﻿#include <Novice.h>
 #include "Player.h"
 #include "Camera2D.h"
+#include "GameAudio.h"
 #include "DrawPart.h"
 #include <cmath>
 #ifdef USE_IMGUI
@@ -241,6 +242,7 @@ void Player::Update(const char* keys, const char* preKeys,
 						};
 						bullets_[i].life = bulletLife_;
 						bullets_[i].isActive = true;
+						Novice::PlayAudio(GameAudio::magnum, 0, 0.65f);
 
 						// 発射時にHPを消費する
 						hp_ -= kMagnumHpCost_;
@@ -361,6 +363,7 @@ void Player::Update(const char* keys, const char* preKeys,
 		if (recoilTimer_ <= 0)
 		{
 			velocity_.x = 0.0f;
+			Novice::PlayAudio(GameAudio::shell, 0, 0.22f);
 			state_ = PlayerState::Normal;
 		}
 	}
@@ -456,6 +459,8 @@ void Player::Update(const char* keys, const char* preKeys,
 			releaseAngle_ = hammerAngle_;
 			attackTimer_ = 0;
 			state_ = PlayerState::HammerAttack;
+			Novice::PlayAudio(GameAudio::hammerSwing, 0, 0.42f);
+
 		}
 	}
 

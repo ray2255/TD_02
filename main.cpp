@@ -3,6 +3,7 @@
 #include "Enemy.h"
 #include "Camera2D.h"
 #include "TrainingDummy.h"
+#include "GameAudio.h"
 #include "CollisionManager.h"
 #include <cmath>
 #include <cstring>
@@ -88,6 +89,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	TrainingDummy trainingDummy;
 	TrainingRoom trainingRoom;
 	GameScene scene = GameScene::Title;
+	GameAudio::Load();
+	GameAudio::PlayBgm(GameAudio::title, 0.35f);
+	GameScene musicScene = scene;
 	Vector2 camera = { 0.0f, kGroundCameraY };
 	Vector2 viewCamera = camera;
 	// Enemy生成
@@ -246,6 +250,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 			if (anyKeyPressed)
 			{
+				Novice::PlayAudio(GameAudio::start, 0, 0.45f);
 				startStage(GameScene::Training);
 			}
 		}
@@ -528,6 +533,34 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		///
 		/// ↑描画処理ここまで
 		/// 
+		if (scene != musicScene)
+		{
+			switch (scene)
+			{
+			case GameScene::Title:
+				GameAudio::PlayBgm(GameAudio::title, 0.35f);
+				break;
+
+			case GameScene::BossBattle:
+				GameAudio::PlayBgm(GameAudio::dragon, 0.35f);
+				break;
+
+			case GameScene::Defeat:
+				GameAudio::PlayBgm(GameAudio::defeat, 0.30f);
+				break;
+
+			case GameScene::Training:
+				GameAudio::PlayBgm(GameAudio::trainingBgm, 0.3f);
+				break;
+
+			case GameScene::Victory:
+				GameAudio::PlayBgm(GameAudio::victory, 0.35f);
+				break;
+			}
+
+			musicScene = scene;
+		}
+
 
 
 		// フレームの終了

@@ -1,6 +1,7 @@
 ﻿#include "Enemy.h"
 #include "Cooldown.h"
 #include "Camera2D.h"
+#include "GameAudio.h"
 #include "DrawPart.h"
 #include <string>
 #include <cmath>
@@ -16,6 +17,7 @@ void Enemy::Initialize() {
 	localAngle = 0.0f;
 	animTimer_ = 0.0f;
 	walkPhase_ = 0.0f;
+	footstepCooldown_ = 0;
 	facingRight_ = false;
 	turnFrames_ = 0;
 	gaitWeight_ = 0.0f;
@@ -622,9 +624,11 @@ void Enemy::UpdateSlamPose()
 	if (actionFrame_ == 54)
 	{
 		// 接地した瞬間に一度だけ揺れと衝撃波を発生させる
+		Novice::PlayAudio(GameAudio::slamLand, 0, 0.65f);
 		wallShakeTimer_ = 12;
 		waveOrigin_ = { FacingX(worldPosition_.x + 180.0f), kGroundY };
 		waveAge_ = 0;
+		Novice::PlayAudio(GameAudio::rockRoll, 0, 0.4f);
 		waveHitPlayer_ = false;
 	}
 
@@ -1108,8 +1112,14 @@ void Enemy::Update(Vector2 playerCenter) {
 		const float actualMoveX = worldPosition_.x - previousX;
 		constexpr float kStride = 88.0f;
 
+		const float previousHalfStep = std::floor(walkPhase_ * 2.0f);
 		walkPhase_ += (facingRight_ ? -actualMoveX : actualMoveX) / kStride;
+		const bool footLanded = std::floor(walkPhase_ * 2.0f) != previousHalfStep;
 		walkPhase_ -= std::floor(walkPhase_);
+		if (footstepCooldown_ > 0)
+		{
+			--footstepCooldown_;
+		}
 
 		const float targetWeight = std::fabs(actualMoveX) > 0.01f ? 1.0f : 0.0f;
 		gaitWeight_ += (targetWeight - gaitWeight_) * 0.2f;
@@ -1143,6 +1153,13 @@ void Enemy::Update(Vector2 playerCenter) {
 
 		const bool isRush = state_ == EnemyState::Attack &&
 			currentAttack_ == EnemyAtteck::Rush;
+		if ((state_ == EnemyState::Chase || isRush) && footLanded && std::fabs(actualMoveX) > 0.01f && footstepCooldown_ == 0)
+		{
+			Novice::PlayAudio(GameAudio::bossStep, 0, isRush ? 0.42f : 0.30f);
+			footstepCooldown_ = 14;
+
+		}
+
 
 		// 前脚の付け根を毎回基準位置に戻す
 		parts_[8].localPosition = parts_[8].baseLocalPosition;
