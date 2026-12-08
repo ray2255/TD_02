@@ -105,8 +105,8 @@ private:
 	float maxHp_ = 100.0f;
 
 	//ハンマー㏋吸収
-	static constexpr float kMagnumHpCost_ = 5.0f;
-	static constexpr float kHammerBaseHeal_ = 3.0f;
+	static constexpr float kMagnumHpCost_ = 7.0f;
+	static constexpr float kHammerBaseHeal_ = 4.0f;
 	static constexpr float kHammerHealPerTurn_ = 2.0f;
 	static constexpr int kHealEffectFrames_ = 36;
 	int healEffectTime_ = 0;
