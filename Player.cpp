@@ -328,7 +328,7 @@ void Player::Update(const char* keys, const char* preKeys,
 			}
 		}
 		//jump
-		if (isGrounded_ && keys[DIK_SPACE] && !preKeys[DIK_SPACE]|| isJumpTriggered)
+		if (isGrounded_ && isJumpTriggered)
 		{
 			velocity_.y = -jumpPower_;
 			isGrounded_ = false;

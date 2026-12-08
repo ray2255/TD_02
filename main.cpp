@@ -165,7 +165,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			viewCamera = camera;
 			trainingDummy.Initialize(dummyStart);
 			slowMotionLeft = 0;
-			isTrainingDummyActive = false;
+			isTrainingDummyActive = (nextScene == GameScene::Training);
 			trainingRoom.Reset();
 			scene = nextScene;
 		};
@@ -239,6 +239,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			(keys[DIK_R] && !preKeys[DIK_R]) ||
 			(pressedButtons & XINPUT_GAMEPAD_X) != 0;
 
+		//title中なら
 		if (scene == GameScene::Title)
 		{
 			// 背景を画面全体に描画し、中央にロゴを重ねる
@@ -295,6 +296,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			// 勝利画面の背景を中央に表示する
 			Novice::DrawSprite(-30, 0, victoryTexture, 1.0f, 1.0f, 0.0f, WHITE);
 
+			
 			const bool retryClicked = drawMenuButton(540, retryTextures);
 			const bool titleClicked = drawMenuButton(650, backTitleTextures);
 

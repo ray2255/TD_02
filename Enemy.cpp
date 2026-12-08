@@ -464,7 +464,7 @@ void Enemy::Draw(Vector2 camera, bool showDebug) const {
 	// デバッグ用：当たり判定の枠表示
 	for (int i = 0; i < kbossparts; ++i) {
 		if (parts_[i].isAlive && parts_[i].size.x > 0.0f) {
-			// ★当たった直後は赤(0xFF0000FF)、普段は緑(0x00FF00FF)
+			
 			unsigned int color = (parts_[i].hitTimer > 0) ? 0xFF0000FF : 0x00FF00FF;
 			const Vector2 hitPos = GetPartHitPosition(parts_[i]);
 
@@ -474,7 +474,7 @@ void Enemy::Draw(Vector2 camera, bool showDebug) const {
 				static_cast<int>(parts_[i].size.x),
 				static_cast<int>(parts_[i].size.y),
 				0.0f,
-				color, // ★ここを color に変更
+				color, 
 				kFillModeWireFrame
 			);
 		}
@@ -903,12 +903,12 @@ void Enemy::Update(Vector2 playerCenter) {
 		const bool wantsTurn = facingRight_ ? playerOffset < -60.0f : playerOffset > 60;
 		if (wantsTurn)
 		{
-			if (turnFrames_ < 20)
+			if (turnFrames_ < 300)
 			{
 				++turnFrames_;
 			}
 
-			if (turnFrames_ >= 20 && state_ != EnemyState::Attack)
+			if (turnFrames_ >= 300 && state_ != EnemyState::Attack)
 			{
 				facingRight_ = !facingRight_;
 				turnFrames_ = 0;
