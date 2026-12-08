@@ -8,8 +8,8 @@ void TrainingDummy::Initialize(Vector2 position)
 	bodyHp_ = 100;
 	hitFlashTimer_ = 0;
 
-	textureBody_ = Novice::LoadTexture("./ Resources/Training/Mr.sample.png");
-	textureArmor_ = Novice::LoadTexture("./ Resources/Training/samplearmer0.png");
+	textureBody_ = Novice::LoadTexture("./Resources/Training/Mr.sample.png");
+	textureArmor_ = Novice::LoadTexture("./Resources/Training/samplearmer0.png");
 }
 
 void TrainingDummy::Update()

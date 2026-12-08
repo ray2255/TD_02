@@ -3,6 +3,7 @@
 #include "Camera2D.h"
 #include "GameAudio.h"
 #include "DrawPart.h"
+#include <random>
 #include <string>
 #include <cmath>
 #include <Novice.h>
@@ -1100,9 +1101,6 @@ void Enemy::Update(Vector2 playerCenter) {
 				break;
 			}
 
-
-
-
 				////////////////////////////////
 				//尻尾攻撃
 				////////////////////////////////
@@ -1136,11 +1134,11 @@ void Enemy::Update(Vector2 playerCenter) {
 					parts_[0].localPosition.y +=
 						8.0f * static_cast<float>(actionFrame_) / 6.0f;
 				}
-				else if (actionFrame_ <= 24)
+				else if (actionFrame_ <= 42)
 				{
-					// 18フレームで加速してから減速する
-					const float t = static_cast<float>(actionFrame_ - 6) / 18.0f;
-					const float prev = static_cast<float>(actionFrame_ - 7) / 18.0f;
+					// 36フレームで加速してから減速する
+					const float t = static_cast<float>(actionFrame_ - 6) / 36.0f;
+					const float prev = static_cast<float>(actionFrame_ - 7) / 36.0f;
 
 					const auto ease = [](float v)
 						{
@@ -1153,19 +1151,29 @@ void Enemy::Update(Vector2 playerCenter) {
 					moveX = facingRight_ ? -dx : dx;
 					parts_[0].localPosition.y += 8.0f * (1.0f - t);
 				}
-				else if (actionFrame_ >= 32)
+				else if (actionFrame_ >= 54)
 				{
-					state_ = EnemyState::Idle;
-					currentAttack_ = EnemyAtteck::Normal;
-					attackTimer_ = 0.0f;
+					// 正面にプレイヤーが残っているときだけ、突進につなげる
+					const float distanceAhead = facingRight_ ? playerOffset : -playerOffset;
+					const bool inRange = distanceAhead >= 340.0f && distanceAhead <= 950.0f;
+
+					static std::mt19937 rng{ std::random_device{}() };
+					static std::bernoulli_distribution chooseRush(0.30);
+
+					if (inRange && chooseRush(rng))
+					{
+						StartAttack(EnemyAtteck::Rush, true);
+					}
+					else
+					{
+						state_ = EnemyState::Idle;
+						currentAttack_ = EnemyAtteck::Normal;
+						attackTimer_ = 0.0f;
+					}
 				}
 
 				break;
 			}
-
-
-
-
 
 				////////////////////////////////
 				//☆突撃
