@@ -1,4 +1,6 @@
 ﻿#include <Novice.h>
+#include <Xinput.h>
+#pragma comment(lib, "xinput.lib")
 #include "Player.h"
 #include "Camera2D.h"
 #include "GameAudio.h"
@@ -55,6 +57,10 @@ void Player::Initialize() {
 	dodgeDirection_ = 1;
 
 	perfectDodgePending_ = false;
+	//コントローラーの推した状態の判定
+	wasPadADown_ = false;
+	wasPadBDown_ = false;
+	wasPadAttackDown_ = false;
 
 	for (int i = 0; i < kMaxBullets_; i++)
 	{
@@ -93,6 +99,10 @@ void Player::LoadTextures()
 void Player::Update(const char* keys, const char* preKeys,
 	float worldSpeed, bool updateWorld, Vector2 camera)
 {
+	//コントローラを取得する
+	XINPUT_STATE padState{};
+	bool isConnected = XInputGetState(0, &padState) == ERROR_SUCCESS;
+
 	viewCamera_ = camera;
 
 	// 下面接原来的更新代码
@@ -106,13 +116,22 @@ void Player::Update(const char* keys, const char* preKeys,
 		--healEffectTime_;
 	}
 	//マウス入力
-	Novice::GetMousePosition(&mouseX_, &mouseY_);
-	bool isLeftMouseDown = Novice::IsPressMouse(0) != 0;
-	bool isRightMouseDown = Novice::IsPressMouse(1) != 0;
 
-	// 左ボタンを押した瞬間
-	bool isLeftMouseTriggered = isLeftMouseDown && !wasLeftMouseDown_;
-	wasLeftMouseDown_ = isLeftMouseDown;
+	bool isLeftMouseDown = false;
+	bool isRightMouseDown = false;
+	bool isLeftMouseTriggered = false;
+	if (!isConnected) {
+		Novice::GetMousePosition(&mouseX_, &mouseY_);
+		isLeftMouseDown = Novice::IsPressMouse(0) != 0;
+		isRightMouseDown = Novice::IsPressMouse(1) != 0;
+
+		// 左ボタンを押した瞬間
+		isLeftMouseTriggered = isLeftMouseDown && !wasLeftMouseDown_;
+		wasLeftMouseDown_ = isLeftMouseDown;
+	}
+	else {
+		wasLeftMouseDown_ = false;
+	}
 
 #ifdef USE_IMGUI
 	// ImGui操作中はゲーム側のマウス攻撃を無効にする
@@ -122,6 +141,72 @@ void Player::Update(const char* keys, const char* preKeys,
 		isRightMouseDown = false;
 	}
 #endif
+
+	// --- ここからコントローラー入力 ---
+	float padMoveX = 0.0f;
+	bool isJumpTriggered = (keys[DIK_SPACE] && !preKeys[DIK_SPACE]);
+	bool isDodgeTriggered = (keys[DIK_LSHIFT] && !preKeys[DIK_LSHIFT]);
+	bool isRightStickTilted = false;
+
+	if (isConnected)
+	{
+		int buttons = padState.Gamepad.wButtons;
+
+		// Aボタン（ジャンプ）
+		bool isPadADown = (buttons & XINPUT_GAMEPAD_A) != 0;
+		if (isPadADown && !wasPadADown_)
+		{
+			isJumpTriggered = true;
+		}
+		wasPadADown_ = isPadADown;
+
+		// Bボタン（回避）
+		bool isPadBDown = (buttons & XINPUT_GAMEPAD_B) != 0;
+		if (isPadBDown && !wasPadBDown_)
+		{
+			isDodgeTriggered = true;
+		}
+		wasPadBDown_ = isPadBDown;
+
+		// RT または RB（攻撃・ハンマー）
+		bool isPadAttackDown = (padState.Gamepad.bRightTrigger > 100) || ((buttons & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0);
+		if (isPadAttackDown && !wasPadAttackDown_)
+		{
+			isLeftMouseTriggered = true;
+		}
+		if (isPadAttackDown)
+		{
+			isLeftMouseDown = true;
+		}
+		wasPadAttackDown_ = isPadAttackDown;
+
+		// LT（銃の照準）
+		if (padState.Gamepad.bLeftTrigger > 100)
+		{
+			isRightMouseDown = true;
+		}
+
+		// 左スティック（左右移動）
+		int stickLX = padState.Gamepad.sThumbLX;
+		if (stickLX > 8000 || stickLX < -8000)
+		{
+			padMoveX = static_cast<float>(stickLX) / 32767.0f;
+		}
+
+		// 右スティック（照準・ハンマーの向き）
+		float rx = static_cast<float>(padState.Gamepad.sThumbRX);
+		float ry = static_cast<float>(-padState.Gamepad.sThumbRY);
+		if (rx * rx + ry * ry > 8000.0f * 8000.0f)
+		{
+			isRightStickTilted = true;
+			Vector2 shoulder = WorldToScreen(GetHammerShoulder(), viewCamera_);
+			float len = std::sqrt(rx * rx + ry * ry);
+			mouseX_ = static_cast<int>(shoulder.x + (rx / len) * 100.0f);
+			mouseY_ = static_cast<int>(shoulder.y + (ry / len) * 100.0f);
+		}
+		
+	}
+	// --- ここまでコントローラー入力 ---
 	// 弾の更新
 	for (int i = 0; i < kMaxBullets_; i++)
 	{
@@ -173,7 +258,58 @@ void Player::Update(const char* keys, const char* preKeys,
 		{
 			moveInput += 1.0f;
 		}
+		//コントローラー
+		if (padMoveX != 0.0f)
+		{
+			moveInput = padMoveX;
+		}
+		if (!isConnected)
+		{
+			// マウス操作時：プレイヤーの中心とマウス位置を比較する
+			const float kplayerCenterX = WorldToScreen(GetCenter(), viewCamera_).x;
+			if (mouseX_ > kplayerCenterX)
+			{
+				facing_ = 1;
+			}
+			else if (mouseX_ < kplayerCenterX)
+			{
+				facing_ = -1;
+			}
+		}
+		else
+		{
+			// コントローラー操作時
+			if (isRightStickTilted)
+			{
+				// 右スティックを倒しているときは照準の方向を向く
+				const float kplayerCenterX = WorldToScreen(GetCenter(), viewCamera_).x;
+				if (mouseX_ > kplayerCenterX)
+				{
+					facing_ = 1;
+				}
+				else if (mouseX_ < kplayerCenterX)
+				{
+					facing_ = -1;
+				}
+			}
+			else
+			{
+				// 右スティックを倒していないときは移動方向を向く（入力がなければ向きを維持）
+				if (moveInput > 0.0f)
+				{
+					facing_ = 1;
+				}
+				else if (moveInput < 0.0f)
+				{
+					facing_ = -1;
+				}
 
+				// 銃やハンマーの基準座標もプレイヤーの正面に更新しておく
+				Vector2 shoulder = WorldToScreen(GetHammerShoulder(), viewCamera_);
+				mouseX_ = static_cast<int>(shoulder.x + static_cast<float>(facing_) * 100.0f);
+				mouseY_ = static_cast<int>(shoulder.y);
+			}
+		}
 		if (isGrounded_)
 		{
 			// 地上ではキーを離すと停止
@@ -192,7 +328,7 @@ void Player::Update(const char* keys, const char* preKeys,
 			}
 		}
 		//jump
-		if (isGrounded_ && keys[DIK_SPACE] && !preKeys[DIK_SPACE])
+		if (isGrounded_ && keys[DIK_SPACE] && !preKeys[DIK_SPACE]|| isJumpTriggered)
 		{
 			velocity_.y = -jumpPower_;
 			isGrounded_ = false;
@@ -296,9 +432,20 @@ void Player::Update(const char* keys, const char* preKeys,
 	else if (state_ == PlayerState::HammerCharge)
 	{
 		float moveInput = 0.0f;
-		if (keys[DIK_A]) moveInput -= 1.0f;
-		if (keys[DIK_D]) moveInput += 1.0f;
-
+		if (keys[DIK_A]) 
+		{
+			moveInput -= 1.0f; 
+		}
+		if (keys[DIK_D])
+		{ 
+			moveInput += 1.0f;
+		}
+		//コントローラー
+		if (padMoveX != 0.0f) 
+		{
+			moveInput = padMoveX; 
+		}
+		//ハンマーをためてる間の移動
 		if (isGrounded_ || moveInput != 0.0f)
 		{
 			velocity_.x = moveInput * moveSpeed_ * 0.35f;
