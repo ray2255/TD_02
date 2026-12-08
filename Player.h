@@ -141,7 +141,10 @@ private:
 	int perfectDodgeCount_ = 0;// 確認用の成功回数
 	static constexpr float kDodgeSpeed_ = 9.0f;// 1フレームの横移動量
 
-
+	//コントローラーの推した状態の判定
+	bool wasPadADown_ = false;
+	bool wasPadBDown_ = false;
+	bool wasPadAttackDown_ = false;
 	
 	float recoilPowerX_ = 15.0f;// 射撃反動X
 	float recoilPowerY_ = 5.0f;// 射撃反動Y

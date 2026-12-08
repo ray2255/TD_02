@@ -1,4 +1,6 @@
 #include <Novice.h>
+#include <Xinput.h>
+#pragma comment(lib, "xinput.lib")
 #include "Player.h"
 #include "Enemy.h"
 #include "Camera2D.h"
@@ -144,7 +146,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	};
 
 	bool wasMenuMouseDown = false;
-
+	bool prePadStart = false; // 追加：前フレームのSTARTボタン状態
+	
 	// タイトルから開始するときと、リトライするときに使う
 	auto startStage = [&](GameScene nextScene)
 		{
@@ -185,7 +188,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		///
 		/// ↓更新処理ここから
 		/// 
-
+		//コントローラを取得する
+		XINPUT_STATE state;
+		XInputGetState(0, &state);
+		// コントローラの接続状態を確認する
+		const bool isPadConnected = (XInputGetState(0, &state) == ERROR_SUCCESS);
+		const bool padStartDown = isPadConnected && ((state.Gamepad.wButtons & XINPUT_GAMEPAD_START) != 0);
 		// メニュー用のマウス入力
 		int menuMouseX = 0;
 		int menuMouseY = 0;
@@ -212,9 +220,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				return hovered && menuClicked;
 			};
 
-		const bool enterPressed = keys[DIK_RETURN] && !preKeys[DIK_RETURN];
-		const bool escapePressed = keys[DIK_ESCAPE] && !preKeys[DIK_ESCAPE];
-		const bool retryPressed = keys[DIK_R] && !preKeys[DIK_R];
+		const bool enterPressed = keys[DIK_RETURN] && !preKeys[DIK_RETURN] ||
+			state.Gamepad.wButtons & XINPUT_GAMEPAD_A;
+		const bool escapePressed = keys[DIK_ESCAPE] && !preKeys[DIK_ESCAPE] ||
+			(padStartDown && !prePadStart);
+		const bool retryPressed = keys[DIK_R] && !preKeys[DIK_R] ||
+			state.Gamepad.wButtons & XINPUT_GAMEPAD_X;
 
 		if (scene == GameScene::Title)
 		{
@@ -237,7 +248,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 			for (int i = 0; i < 256; ++i)
 			{
-				if (keys[i] && !preKeys[i])
+				if (keys[i] && !preKeys[i]|| state.Gamepad.wButtons & XINPUT_GAMEPAD_A)
 				{
 					anyKeyPressed = true;
 					break;
@@ -528,7 +539,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		///
 		/// ↑描画処理ここまで
 		/// 
-
+		prePadStart = padStartDown;
 
 		// フレームの終了
 		Novice::EndFrame();
