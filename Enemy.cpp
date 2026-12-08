@@ -791,7 +791,7 @@ void Enemy::TryFollowUp(Vector2 playerCenter, bool underBelly, float torsoY)
 	{
 		next = EnemyAtteck::ShoulderBash;
 	}
-	else if (x >= -375.0f && x <= -175.0f)
+	else if (afterBash && x >= -375.0f && x <= -175.0f)
 	{
 		next = EnemyAtteck::bite;
 	}
@@ -950,8 +950,7 @@ void Enemy::Update(Vector2 playerCenter) {
 			else if (std::fabs(gap) > 55.0f)
 			{
 				state_ = EnemyState::Chase;
-				const float chaseSpeed = std::fabs(gap) > 320.0f ? 4.2f : 1.8f;
-				moveX = gap < 0.0f ? -chaseSpeed : chaseSpeed;
+				moveX = gap < 0.0f ? -1.8f : 1.8f;
 			}
 			else
 			{
