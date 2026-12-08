@@ -759,6 +759,56 @@ void Enemy::RecordPartHit(int index, int hpBefore, Vector2 contact, bool hammer)
 	}
 }
 
+void Enemy::TryFollowUp(Vector2 playerCenter, bool underBelly, float torsoY)
+{
+	if (state_ != EnemyState::Attack || isFollowUp_)
+	{
+		return;
+	}
+
+	// 1段目の攻撃判定が終わってから、次の技を選ぶ
+	const bool afterBite =
+		currentAttack_ == EnemyAtteck::bite && attackTimer_ >= 0.84f;
+
+	const bool afterBash =
+		currentAttack_ == EnemyAtteck::ShoulderBash && actionFrame_ >= 40;
+
+	if (!afterBite && !afterBash)
+	{
+		return;
+	}
+
+	// 左右どちらを向いていても、頭側と尻尾側を同じ基準で判定する
+	const float x = FacingX(playerCenter.x) - worldPosition_.x;
+	EnemyAtteck next = EnemyAtteck::Normal;
+
+	if (underBelly && slamCooldown_.IsReady())
+	{
+		next = EnemyAtteck::ForelegsSlam;
+	}
+	else if (afterBite && x >= -85.0f && x <= 100.0f &&
+		playerCenter.y >= torsoY + 100.0f)
+	{
+		next = EnemyAtteck::ShoulderBash;
+	}
+	else if (x >= -375.0f && x <= -175.0f)
+	{
+		next = EnemyAtteck::bite;
+	}
+	else if (afterBite && x < -500.0f)
+	{
+		next = EnemyAtteck::Rush;
+	}
+
+	if (next == EnemyAtteck::Normal)
+	{
+		return;
+	}
+
+	ResetLocalPose();
+	StartAttack(next, true);
+}
+
 void Enemy::Update(Vector2 playerCenter) {
 	// 攻撃が終わってから、次の攻撃までの時間を数える
 	if (state_ != EnemyState::Attack)
@@ -823,6 +873,7 @@ void Enemy::Update(Vector2 playerCenter) {
 		playerCenter.x <= torsoPos.x + parts_[0].size.x - 55.0f &&
 		playerCenter.y >= torsoPos.y + parts_[0].size.y * 0.65f &&
 		playerCenter.y <= kGroundY + 5.0f;
+	TryFollowUp(playerCenter, underBelly, torsoPos.y);
 
 	if ((state_ == EnemyState::Idle || state_ == EnemyState::Chase) &&
 		underBelly && attackCooldown_.IsReady() && slamCooldown_.IsReady())
@@ -894,27 +945,19 @@ void Enemy::Update(Vector2 playerCenter) {
 			else if (attackCooldown_.IsReady() && !playerBehind &&
 				gap < -250.0f && gap > -650.0f)
 			{
-				const float direction = facingRight_ ? 1.0f : -1.0f;
-
-				// 攻撃開始時のプレイヤー位置を基準に、通り過ぎる地点を決める
-				rushStartX_ = worldPosition_.x;
-				rushTargetX_ = direction > 0.0f ? kRoomWidth - 400.0f : 180.0f;
-
 				Attack(EnemyAtteck::Rush);
 			}
 			else if (std::fabs(gap) > 55.0f)
 			{
 				state_ = EnemyState::Chase;
-				moveX = gap < 0.0f ? -1.8f : 1.8f;
+				const float chaseSpeed = std::fabs(gap) > 320.0f ? 4.2f : 1.8f;
+				moveX = gap < 0.0f ? -chaseSpeed : chaseSpeed;
 			}
 			else
 			{
 				state_ = EnemyState::Idle;
 			}
 		}
-
-
-
 
 
 		// 1. 先に「ローカル座標・角度」を更新する

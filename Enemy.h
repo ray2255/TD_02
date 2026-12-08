@@ -123,7 +123,10 @@ private:
 
 	// 攻撃種類
 	EnemyAtteck currentAttack_ = EnemyAtteck::Normal;
+	bool isFollowUp_ = false;
 
+	void StartAttack(EnemyAtteck attack, bool followUp);
+	void TryFollowUp(Vector2 playerCenter, bool underBelly, float torsoY);
 	// 攻撃クールダウン
 	Cooldown attackCooldown_{ 120 };
 	static constexpr int kSlamCooldownFrames = 240;
