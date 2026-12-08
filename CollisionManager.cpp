@@ -7,6 +7,7 @@
 
 namespace
 {
+	// 部位ごとのダメージ倍率を返す
 	int GetPartDamage(int baseDamage, int partIndex)
 	{
 		float multiplier = 1.0f;
@@ -27,6 +28,7 @@ namespace
 
 void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
 {
+	// プレイヤー死亡中、またはボスが死亡演出中・死亡済みなら判定を行わない
 	if (player.IsDead() || enemy.state_ == EnemyState::Dying ||
 		enemy.state_ == EnemyState::Dead)
 	{
@@ -54,11 +56,14 @@ void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
 		Novice::PlayAudio(sound, 0, 0.5f);
 		alreadPlayer = true;
 		};
-
+	// =========================================================================
+	// 1. プレイヤーの攻撃（ハンマー・銃弾） vs ボスの各部位の当たり判定
+	// =========================================================================
 		// プレイヤーの武器とボスの各部位を判定する
 	for (int partIndex = 0; partIndex < kbossparts; ++partIndex)
 	{
 		BossParts& part = enemy.parts_[partIndex];
+		// 無効な部位、HPが0の部位、当たり判定サイズがない部位はスキップ
 		if (!part.isAlive || part.hp <= 0 ||
 			part.size.x <= 0.0f || part.size.y <= 0.0f)
 		{
@@ -134,7 +139,9 @@ void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
 			if (enemy.state_ == EnemyState::Dying) { return; }
 		}
 	}
-
+	// =========================================================================
+	// 2. ボスの衝撃波（前脚叩きつけ時の地走り岩） vs プレイヤーの当たり判定
+	// =========================================================================
 	if (enemy.waveAge_ >= 0 && !enemy.waveHitPlayer_)
 	{
 		const Vector2 pos = player.GetHurtboxPosition();
@@ -159,19 +166,21 @@ void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
 				{
 					continue;
 				}
-
+				//転がる岩に当たったときのプレイヤーのノックバック　上に飛んでく
 				if (pos.x < x + enemy.kWaveHalfWidth &&
 					pos.x + size.x > x - enemy.kWaveHalfWidth)
 				{
 					enemy.waveHitPlayer_ = true;
-					player.Damage(15, static_cast<float>(direction) * 8.0f, -6.0f);
+					player.Damage(15, static_cast<float>(direction) * 8.0f, -15.0f);
 					break;
 				}
 			}
 		}
 	}
 
-
+	// =========================================================================
+	// 3. ボスの通常攻撃（噛みつき・体当たり・尻尾・突進） vs プレイヤーの当たり判定
+	// =========================================================================
 	// ボスの攻撃円とプレイヤーの腰から足までの矩形を判定する
 	const AttackHitbox& attack = enemy.attackHitbox_;
 	if (enemy.state_ != EnemyState::Attack ||
@@ -187,13 +196,13 @@ void CollisionManager::CheckPlayerAndBoss(Player& player, Enemy& enemy)
 	const float nearY = std::fmax(pos.y, std::fmin(attack.center.y, pos.y + size.y));
 	const float dx = attack.center.x - nearX;
 	const float dy = attack.center.y - nearY;
-
+	//通常攻撃を負った際のプレイヤーのノックバック　横に吹っ飛ぶ
 	if (dx * dx + dy * dy <= attack.radius * attack.radius)
 	{
 		enemy.hasHitPlayer_ = true;
 
 		const float knockbackX =
-			player.GetCenter().x < attack.center.x ? -8.0f : 8.0f;
+			player.GetCenter().x < attack.center.x ? -8.0f : 15.0f;
 
 		player.Damage(10, knockbackX, -5.0f);
 	}

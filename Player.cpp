@@ -841,7 +841,7 @@ bool Player::CheckBulletHit(Vector2 targetPos, Vector2 targetSize, Vector2* hitP
 				};
 			}
 			bullets_[i].isActive = false;
-			if (hitPoint)
+			
 			return true;
 		}
 

@@ -40,4 +40,7 @@ private:
 	int bodyHp_ = 100;
 
 	int hitFlashTimer_ = 0;
+
+	int textureBody_ = 0;
+	int textureArmor_ = 0;
 };

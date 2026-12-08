@@ -7,6 +7,9 @@ void TrainingDummy::Initialize(Vector2 position)
 	armorHp_ = 50;
 	bodyHp_ = 100;
 	hitFlashTimer_ = 0;
+
+	textureBody_ = Novice::LoadTexture("./ Resources/Training/Mr.sample.png");
+	textureArmor_ = Novice::LoadTexture("./ Resources/Training/samplearmer0.png");
 }
 
 void TrainingDummy::Update()
@@ -81,7 +84,21 @@ void TrainingDummy::Draw(Vector2 camera) const
 		color,
 		kFillModeSolid
 	);
-
+	Novice::DrawSprite(
+		static_cast<int>(screenPos.x),
+		static_cast<int>(screenPos.y),
+		textureBody_,
+		0.5f, 0.5f, 0.0f, color
+	);
+	if (armorHp_ > 0)
+	{
+		Novice::DrawSprite(
+			static_cast<int>(screenPos.x),
+			static_cast<int>(screenPos.y),
+			textureArmor_,
+			0.5f, 0.5f, 0.0f, color
+		);
+	}
 	Novice::ScreenPrintf(
 		static_cast<int>(screenPos.x),
 		static_cast<int>(screenPos.y - 45.0f),
