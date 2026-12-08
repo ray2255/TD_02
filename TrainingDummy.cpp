@@ -85,16 +85,16 @@ void TrainingDummy::Draw(Vector2 camera) const
 		kFillModeSolid
 	);
 	Novice::DrawSprite(
-		static_cast<int>(screenPos.x),
-		static_cast<int>(screenPos.y),
+		static_cast<int>(screenPos.x-(size_.x/2)-20),
+		static_cast<int>(screenPos.y-size_.y/2),
 		textureBody_,
 		0.5f, 0.5f, 0.0f, color
 	);
 	if (armorHp_ > 0)
 	{
 		Novice::DrawSprite(
-			static_cast<int>(screenPos.x),
-			static_cast<int>(screenPos.y),
+			static_cast<int>(screenPos.x - (size_.x / 2) - 20),
+			static_cast<int>(screenPos.y-size_.y/2),
 			textureArmor_,
 			0.5f, 0.5f, 0.0f, color
 		);
