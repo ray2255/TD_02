@@ -519,11 +519,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				// 訓練場の右端に到達したらボス戦へ進む
 				startStage(GameScene::BossBattle);
 			}
-			else if (scene == GameScene::BossBattle && player.IsDead())
+			else if (scene == GameScene::BossBattle && player.IsDeathFinished())
 			{
 				scene = GameScene::Defeat;
 			}
-			else if (scene == GameScene::BossBattle && enemy.IsDeathFinished())
+			else if (scene == GameScene::BossBattle && !player.IsDead()&& enemy.IsDeathFinished())
 			{
 				scene = GameScene::Victory;
 			}

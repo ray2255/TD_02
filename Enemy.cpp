@@ -18,6 +18,7 @@ void Enemy::Initialize() {
 	animTimer_ = 0.0f;
 	walkPhase_ = 0.0f;
 	footstepCooldown_ = 0;
+	retreatWait_ = 0;
 	facingRight_ = false;
 	turnFrames_ = 0;
 	gaitWeight_ = 0.0f;
@@ -810,6 +811,11 @@ void Enemy::TryFollowUp(Vector2 playerCenter, bool underBelly, float torsoY)
 }
 
 void Enemy::Update(Vector2 playerCenter) {
+	if (retreatWait_)
+	{
+		--retreatWait_;
+	}
+
 	// 攻撃が終わってから、次の攻撃までの時間を数える
 	if (state_ != EnemyState::Attack)
 	{
@@ -934,7 +940,34 @@ void Enemy::Update(Vector2 playerCenter) {
 				relativeX >= -85.0f && relativeX <= 100.0f &&
 				playerCenter.y >= torsoPos.y + 100.0f;
 
-			if (attackCooldown_.IsReady() && nearShoulder)
+			const bool tooClose =
+				std::fabs(playerOffset) < 340.0f &&
+				playerCenter.y >= torsoPos.y + 100.0f &&
+				playerCenter.y <= kGroundY + 5.0f;
+
+			// プレイヤーと反対へ下がる。真下にいる場合は背中側へ下がる
+			float away = facingRight_ ? -1.0f : 1.0f;
+			if (playerOffset > 0.0f)
+			{
+				away = -1.0f;
+			}
+			else if (playerOffset < 0.0f)
+			{
+				away = 1.0f;
+			}
+
+			const float endX = worldPosition_.x + away * kRetreatDistance;
+			const bool roomToRetreat =
+				endX >= 180.0f && endX <= kRoomWidth - 400.0f;
+
+			if (attackCooldown_.IsReady() && retreatWait_ == 0 &&
+				tooClose && roomToRetreat)
+			{
+				retreatDirection_ = away;
+				retreatWait_ = kRetreatCooldown;
+				Attack(EnemyAtteck::RetreatDash);
+			}
+			else if (attackCooldown_.IsReady() && nearShoulder)
 			{
 				Attack(EnemyAtteck::ShoulderBash);
 			}
@@ -1091,6 +1124,49 @@ void Enemy::Update(Vector2 playerCenter) {
 				}
 
 				break;
+
+			case EnemyAtteck::RetreatDash:
+			{
+				++actionFrame_;
+				ResetLocalPose();
+
+				if (actionFrame_ <= 6)
+				{
+					// 踏み切る前に胴体を少し沈める
+					parts_[0].localPosition.y +=
+						8.0f * static_cast<float>(actionFrame_) / 6.0f;
+				}
+				else if (actionFrame_ <= 24)
+				{
+					// 18フレームで加速してから減速する
+					const float t = static_cast<float>(actionFrame_ - 6) / 18.0f;
+					const float prev = static_cast<float>(actionFrame_ - 7) / 18.0f;
+
+					const auto ease = [](float v)
+						{
+							return v * v * (3.0f - 2.0f * v);
+						};
+
+					const float dx =
+						retreatDirection_ * kRetreatDistance * (ease(t) - ease(prev));
+
+					moveX = facingRight_ ? -dx : dx;
+					parts_[0].localPosition.y += 8.0f * (1.0f - t);
+				}
+				else if (actionFrame_ >= 32)
+				{
+					state_ = EnemyState::Idle;
+					currentAttack_ = EnemyAtteck::Normal;
+					attackTimer_ = 0.0f;
+				}
+
+				break;
+			}
+
+
+
+
+
 				////////////////////////////////
 				//☆突撃
 				////////////////////////////////

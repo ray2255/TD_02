@@ -1,5 +1,6 @@
 #pragma once
 #include "Vector2.h"
+#include <array>
 #include <vector>
 enum class PlayerState
 {
@@ -79,6 +80,11 @@ public:
 
 	bool IsDead()const {
 		return state_ == PlayerState::Dead;
+	}
+
+	bool IsDeathFinished() const
+	{
+		return IsDead() && deathFrame_ >= kDeathFrames;
 	}
 
 private:
@@ -209,4 +215,21 @@ private:
 	Vector2 GetMuzzlePosition()const;
 
 	Vector2 viewCamera_ = {};
+
+
+	static constexpr int kDeathFrames = 48;
+	int deathFrame_ = 0;
+
+	struct Afterimage
+	{
+		Vector2 feet{};
+		int facing = 1;
+		int life = 0;
+	};
+
+	static constexpr int kTrailLife = 12;
+	std::array<Afterimage, 3> trail_{};
+
+	void DrawEffectPose(Vector2 feet, int facing, Vector2 camera,
+		unsigned int color, float spread) const;
 };

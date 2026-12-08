@@ -9,6 +9,7 @@ enum class EnemyAtteck
 	Tellslam,
 	ForelegsSlam,
 	ShoulderBash,
+	RetreatDash,
 	bite
 };
 
@@ -106,6 +107,11 @@ private:
 	// 攻撃のヒットボックス
 
 	bool facingRight_ = false; // 向き 右:true 左:false
+
+	static constexpr float kRetreatDistance = 288.0f;
+	static constexpr int kRetreatCooldown = 420;
+	int retreatWait_ = 0;
+	float retreatDirection_ = 1.0f;
 	int turnFrames_ = 0; // 背後に回られてから振り向くまでの時間
 
 	float FacingX(float x)const;

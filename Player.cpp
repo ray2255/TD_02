@@ -30,6 +30,9 @@ void Player::Initialize() {
 
 	hp_ = maxHp_;
 
+	deathFrame_ = 0;
+	trail_ = {};
+
 	isGrounded_ = false;
 
 	idleBreathFrame_ = 0;
@@ -99,6 +102,23 @@ void Player::LoadTextures()
 void Player::Update(const char* keys, const char* preKeys,
 	float worldSpeed, bool updateWorld, Vector2 camera)
 {
+	if (IsDead())
+	{
+		if (deathFrame_ < kDeathFrames)
+		{
+			++deathFrame_;
+		}
+		return;
+	}
+
+	for (auto& echo : trail_)
+	{
+		if (echo.life > 0)
+		{
+			--echo.life;
+		}
+	}
+
 	//コントローラを取得する
 	XINPUT_STATE padState{};
 	bool isConnected = XInputGetState(0, &padState) == ERROR_SUCCESS;
@@ -333,7 +353,7 @@ void Player::Update(const char* keys, const char* preKeys,
 			velocity_.y = -jumpPower_;
 			isGrounded_ = false;
 		}
-		if (keys[DIK_LSHIFT] && !preKeys[DIK_LSHIFT])
+		if (isDodgeTriggered)
 		{
 			state_ = PlayerState::Dodge;
 			dodgeFrame_ = 0;
@@ -524,10 +544,6 @@ void Player::Update(const char* keys, const char* preKeys,
 		}
 	}
 
-	else if (state_ == PlayerState::Dead)
-	{
-		return;
-	}
 
 
 	velocity_.y += gravity_;// 重力を加える
@@ -613,6 +629,18 @@ void Player::Update(const char* keys, const char* preKeys,
 
 	airVelocity_ = velocity_.x;
 
+	if (state_ == PlayerState::Dodge && dodgeFrame_ % 4 == 0)
+	{
+		trail_[0] = trail_[1];
+		trail_[1] = trail_[2];
+
+		trail_[2] = {
+			{ position_.x + size_.x * 0.5f, position_.y + size_.y },
+			facing_,
+			kTrailLife
+		};
+	}
+
 	// 地上で実際に移動した距離に合わせて足を動かす
 	const float movedX = std::fabs(position_.x - previousX);
 	const bool canWalk =
@@ -685,6 +713,8 @@ void Player::Damage(int damage, float knockbackx, float knockbacky)
 	{
 		hp_ = 0;
 		velocity_ = { 0.0f,0.0f };
+		deathFrame_ = 0;
+		trail_ = {};
 		state_ = PlayerState::Dead;
 		return;
 	}
@@ -870,8 +900,71 @@ Vector2 Player::GetMuzzlePosition() const
 	};
 }
 
+void Player::DrawEffectPose(Vector2 feet, int facing, Vector2 camera,
+	unsigned int color, float spread) const
+{
+	const Vector2 p = WorldToScreen(feet, camera);
+	const float f = static_cast<float>(facing);
+
+	// 足
+	DrawPart(feetTexture_, 90, 90, { 45, 0 },
+		{ p.x, p.y - 45 },
+		f * 0.5f, 0.5f, 0.0f, color);
+
+	// 上半身
+	DrawPart(bodyTexture_, 250, 250, { 125, 174 },
+		{ p.x, p.y - 45 - 22 * spread },
+		f * 0.5f, 0.5f, 0.0f, color);
+
+	// 銃を持つ腕
+	DrawPart(gunTexture_, 150, 250, { 75, 20 },
+		{ p.x + f * (10 + 28 * spread), p.y - 78 - 10 * spread },
+		f * 0.22f, 0.22f, -f * spread, color);
+
+	// ハンマーを持つ腕
+	DrawPart(hammerTexture_, 150, 250, { 75, 20 },
+		{ p.x - f * (10 + 36 * spread), p.y - 78 - 12 * spread },
+		f * 0.22f, 0.22f, f * spread, color);
+}
+
+
 void Player::Draw(Vector2 camera, bool showDebug)const 
 {
+	if (IsDead())
+	{
+		// 最初の8フレームは赤く、その後はパーツを離しながら消す
+		const float t = std::fmax(
+			0.0f, (deathFrame_ - 8.0f) / (kDeathFrames - 8)
+		);
+		const auto alpha = static_cast<unsigned int>(255.0f * (1.0f - t));
+		const unsigned int tint =
+			deathFrame_ < 8 ? 0xFF707000u : 0xFFFFFF00u;
+
+		const Vector2 feet = {
+			position_.x + size_.x * 0.5f,
+			position_.y + size_.y
+		};
+
+		DrawEffectPose(feet, facing_, camera, tint | alpha, t);
+		return;
+	}
+
+	// 古い残像から描き、最後に通常のプレイヤーを重ねる
+	for (const auto& echo : trail_)
+	{
+		if (echo.life <= 0)
+		{
+			continue;
+		}
+
+		const auto alpha =
+			static_cast<unsigned int>(125 * echo.life / kTrailLife);
+
+		DrawEffectPose(echo.feet, echo.facing, camera,
+			0x8ACFFF00u | alpha, 0.0f);
+	}
+
+
 	constexpr float kBodyScale = 0.5f;//Player大きさ
 	const float face = static_cast<float>(facing_);
 
