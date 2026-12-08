@@ -867,7 +867,7 @@ void Enemy::Update(Vector2 playerCenter) {
 	if (waveAge_ >= 0)
 	{
 		++waveAge_;
-		if (waveAge_ > 48)
+		if (waveAge_ > 150)
 		{
 			waveAge_ = -1;
 		}
