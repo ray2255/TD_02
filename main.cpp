@@ -165,7 +165,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			viewCamera = camera;
 			trainingDummy.Initialize(dummyStart);
 			slowMotionLeft = 0;
-			isTrainingDummyActive = false;
+			isTrainingDummyActive = (nextScene == GameScene::Training);
 			trainingRoom.Reset();
 			scene = nextScene;
 		};

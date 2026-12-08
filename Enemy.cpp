@@ -838,12 +838,12 @@ void Enemy::Update(Vector2 playerCenter) {
 		const bool wantsTurn = facingRight_ ? playerOffset < -60.0f : playerOffset > 60;
 		if (wantsTurn)
 		{
-			if (turnFrames_ < 20)
+			if (turnFrames_ < 300)
 			{
 				++turnFrames_;
 			}
 
-			if (turnFrames_ >= 20 && state_ != EnemyState::Attack)
+			if (turnFrames_ >= 300 && state_ != EnemyState::Attack)
 			{
 				facingRight_ = !facingRight_;
 				turnFrames_ = 0;
