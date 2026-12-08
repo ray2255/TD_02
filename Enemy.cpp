@@ -192,12 +192,26 @@ void Enemy::Move(const Vector2& delta) {
 	worldPosition_.y += delta.y;
 }
 
-void Enemy::Attack(EnemyAtteck attack) {
-	if (!attackCooldown_.IsReady()) {
+void Enemy::Attack(EnemyAtteck attack)
+{
+	if (!attackCooldown_.IsReady())
+	{
 		return;
 	}
 
-	// 攻撃種類を設定
+	StartAttack(attack, false);
+}
+
+void Enemy::StartAttack(EnemyAtteck attack, bool followUp)
+{
+	isFollowUp_ = followUp;
+
+	if (attack == EnemyAtteck::Rush)
+	{
+		rushStartX_ = worldPosition_.x;
+		rushTargetX_ = facingRight_ ? kRoomWidth - 400.0f : 180.0f;
+	}
+
 	currentAttack_ = attack;
 
 	// 攻撃状態にする
