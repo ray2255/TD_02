@@ -75,15 +75,7 @@ void TrainingDummy::Draw(Vector2 camera) const
 		color = 0x8B4513FF;
 	}
 
-	Novice::DrawBox(
-		static_cast<int>(screenPos.x),
-		static_cast<int>(screenPos.y),
-		static_cast<int>(size_.x),
-		static_cast<int>(size_.y),
-		0.0f,
-		color,
-		kFillModeSolid
-	);
+	
 	Novice::DrawSprite(
 		static_cast<int>(screenPos.x-(size_.x/2)-20),
 		static_cast<int>(screenPos.y-size_.y/2),

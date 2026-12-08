@@ -110,6 +110,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	constexpr int kSlowMotionFrame = 300;
 	constexpr int kWorldStep = 4;
 	int slowMotionLeft = 0;
+	int dummyRespawnTimer = 0;
 
 	// キー入力結果を受け取る箱
 	char keys[256] = {};
@@ -418,7 +419,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 					CollisionManager::CheckPlayerAndBoss(player, enemy);
 				}
-				// 当たり判定
+				// ダミーの当たり判定
 				if (isTrainingDummyActive)
 				{
 					if (updateWorld)
@@ -455,8 +456,21 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 							trainingDummy.DamageArmor(3);
 						}
 					}
+					// アーマーも体力もなくなったらカウント開始
+					if (trainingDummy.IsArmorBreak() && trainingDummy.IsDead())
+					{
+						if (updateWorld)
+						{
+							++dummyRespawnTimer;
+							if (dummyRespawnTimer >= 60) // 60フレーム（1秒）後に復活
+							{
+								trainingDummy.Initialize(dummyStart);
+								dummyRespawnTimer = 0;
+							}
+						}
+					}
 				}
-
+				
 			}
 			///
 			/// ↑更新処理ここまで

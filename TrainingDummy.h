@@ -12,7 +12,7 @@ public:
 	void DamageArmor(int damage);
 	bool DamageBody(int damage);
 
-
+	bool IsDead() const { return bodyHp_ <= 0; };
 
 	Vector2 GetPosition() const
 	{
