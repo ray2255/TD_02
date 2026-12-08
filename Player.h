@@ -191,6 +191,9 @@ private:
 
 	int bodyTexture_ = -1;
 	int feetTexture_ = -1;
+	int walkFeetTexture_ = -1;
+	float walkDistance_ = -1.0f;
+	static constexpr float kWalkFrameDistance = 30.0f;
 	int gunTexture_ = -1;
 	int hammerTexture_ = -1;
 	int bulletTexture_ = -1;

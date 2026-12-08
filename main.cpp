@@ -117,6 +117,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	const int titleBackground = Novice::LoadTexture("./Resources/UI/gunmerTitle.png");
 	const int titleLogo = Novice::LoadTexture("./Resources/UI/gunmer.png");
 	const int pauseBackground = Novice::LoadTexture("./Resources/UI/menuScreen.png");
+	const int startPlayTexture = Novice::LoadTexture("./Resources/UI/startplay.png");
 
 	const int resumeTextures[2] = {
 		Novice::LoadTexture("./Resources/UI/restart0.png"),
@@ -134,6 +135,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	// ゲームオーバー画面の画像
 	const int gameOverTexture =
 		Novice::LoadTexture("./Resources/UI/GameOver1.png");
+
+	const int victoryTexture = Novice::LoadTexture("./Resources/UI/victoryscreen0.png");
 
 	const int retryTextures[2] = {
 		Novice::LoadTexture("./Resources/UI/retry0.png"),
@@ -161,7 +164,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		};
 
 	
-
+	int titleGlowFrame = 0;
 
 	// ウィンドウの×ボタンが押されるまでループ
 	while (isRunning && Novice::ProcessMessage() == 0)
@@ -218,6 +221,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			// 背景を画面全体に描画し、中央にロゴを重ねる
 			Novice::DrawSprite(-30, 0, titleBackground, 1.0f, 1.0f, 0.0f, WHITE);
 			Novice::DrawSprite(556, 23, titleLogo, 0.75f, 0.75f, 0.0f, WHITE);
+			// 開始案内をゆっくり明滅させる
+			constexpr int kGlowPeriod = 120;
+			const float angle = 6.2831853f * static_cast<float>(titleGlowFrame) / kGlowPeriod;
+			const float brightness = (1.0f + std::cos(angle)) * 0.5f;
+
+			const unsigned int alpha = static_cast<unsigned int>(80.0f + 175.0f * brightness);
+			const unsigned int color = 0xFFFFFF00u | alpha;
+
+			Novice::DrawSprite(640, 850, startPlayTexture, 0.5f, 0.5f, 0.0f, color);
+
+			titleGlowFrame = (titleGlowFrame + 1) % kGlowPeriod;
 
 			bool anyKeyPressed = false;
 
@@ -254,19 +268,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		}
 		else if (scene == GameScene::Victory)
 		{
-			const bool won = (scene == GameScene::Victory);
-			const unsigned int background = won ? 0x16382CFF : 0x381B24FF;
+			// 勝利画面の背景を中央に表示する
+			Novice::DrawSprite(-30, 0, victoryTexture, 1.0f, 1.0f, 0.0f, WHITE);
 
-			Novice::DrawBox(0, 0, screenWidth, screenHeight, 0.0f, background, kFillModeSolid);
-			Novice::ScreenPrintf(570, 270, won ? "VICTORY!" : "GAME OVER");
-			Novice::ScreenPrintf(510, 350, "R     : Retry");
-			Novice::ScreenPrintf(510, 380, "ENTER : Back to Title");
+			const bool retryClicked = drawMenuButton(540, retryTextures);
+			const bool titleClicked = drawMenuButton(650, backTitleTextures);
 
-			if (retryPressed)
+			if (retryClicked || retryPressed)
 			{
 				startStage(GameScene::BossBattle);
+				player.SyncMouseAfterPause();
 			}
-			else if (enterPressed || escapePressed)
+			else if (titleClicked || enterPressed || escapePressed)
 			{
 				scene = GameScene::Title;
 			}

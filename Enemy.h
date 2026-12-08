@@ -8,6 +8,7 @@ enum class EnemyAtteck
 	Rush,
 	Tellslam,
 	ForelegsSlam,
+	ShoulderBash,
 	bite
 };
 
@@ -146,6 +147,8 @@ private:
 
 	int actionFrame_ = 0;
 
+
+	int rockTexture_ = -1;
 	Vector2 waveOrigin_{};
 	int waveAge_ = -1;// -1 は衝撃波が出ていない状態
 	bool waveHitPlayer_ = false;

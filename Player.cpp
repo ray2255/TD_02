@@ -31,6 +31,8 @@ void Player::Initialize() {
 
 	idleBreathFrame_ = 0;
 
+	walkDistance_ = -1.0f;
+
 	attackTimer_ = 0;
 
 	isHammerActive_ = false;
@@ -79,6 +81,7 @@ void Player::LoadTextures()
 {
 	bodyTexture_ = Novice::LoadTexture("./Resources/Player/actionPlayer0.png");
 	feetTexture_ = Novice::LoadTexture("./Resources/Player/foot2.png");
+	walkFeetTexture_ = Novice::LoadTexture("./Resources/Player/foot2ani-sheet.png");
 	gunTexture_ = Novice::LoadTexture("./Resources/Player/actionGun.png");
 	hammerTexture_ = Novice::LoadTexture("./Resources/Player/actionHummer.png");
 	bulletTexture_ = Novice::LoadTexture("./Resources/Player/actionBullet.png");
@@ -380,6 +383,7 @@ void Player::Update(const char* keys, const char* preKeys,
 	velocity_.y += gravity_;// 重力を加える
 
 	// 座標を更新する
+	const float previousX = position_.x;
 	position_.x += velocity_.x;
 	position_.x = std::fmax(0.0f, std::fmin(position_.x, kRoomWidth - size_.x)); 
 	position_.y += velocity_.y;
@@ -457,6 +461,23 @@ void Player::Update(const char* keys, const char* preKeys,
 
 	airVelocity_ = velocity_.x;
 
+	// 地上で実際に移動した距離に合わせて足を動かす
+	const float movedX = std::fabs(position_.x - previousX);
+	const bool canWalk =
+		state_ == PlayerState::Normal || state_ == PlayerState::HammerCharge;
+
+	if (isGrounded_ && canWalk && movedX > 0.01f)
+	{
+		walkDistance_ = std::fmod(
+			std::fmax(walkDistance_, 0.0f) + movedX,
+			kWalkFrameDistance * 3.0f
+		);
+	}
+	else
+	{
+		walkDistance_ = -1.0f;
+	}
+
 
 	const bool isIdle =
 		state_ == PlayerState::Normal &&
@@ -471,6 +492,7 @@ void Player::Update(const char* keys, const char* preKeys,
 	else
 	{
 		idleBreathFrame_ = 0;
+	
 	}
 
 }
@@ -708,9 +730,18 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 	};
 
 	// 足：画像の上端を腰に合わせる → 靴は腰より下
-	DrawPart(feetTexture_, 90, 90,
-		{ 45.0f, 0.0f }, WorldToScreen(waist, camera),
-		face * kBodyScale, kBodyScale, 0.0f);
+	const bool showWalkFeet = walkDistance_ >= 0.0f && (state_ == PlayerState::Normal || state_ == PlayerState::HammerCharge);
+
+	const int feetTexture = showWalkFeet ? walkFeetTexture_ : feetTexture_;
+	const int frame = showWalkFeet ? static_cast<int>(walkDistance_ / kWalkFrameDistance) : 0;
+	DrawPart(
+		feetTexture, 90, 90,
+		{ 45.0f,0.0f },
+		WorldToScreen(waist, camera),
+		face * kBodyScale, kBodyScale,
+		0.0f, WHITE,
+		frame * 90
+	);
 
 	// 上半身：服の裾を腰に合わせる → 頭は腰より上
 	const float phase = static_cast<float>(idleBreathFrame_) * 6.2831853f / 150.0f;

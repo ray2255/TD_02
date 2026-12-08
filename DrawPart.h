@@ -9,7 +9,8 @@ inline void DrawPart(
 	Vector2 pivot, Vector2 anchor,
 	float scaleX, float scaleY,
 	float angle,
-	unsigned int color = WHITE
+	unsigned int color = WHITE,
+	int srcX = 0
 )
 {
 	const float c = std::cos(angle);
@@ -38,7 +39,7 @@ inline void DrawPart(
 		static_cast<int>(rt.x), static_cast<int>(rt.y),
 		static_cast<int>(lb.x), static_cast<int>(lb.y),
 		static_cast<int>(rb.x), static_cast<int>(rb.y),
-		0, 0, width, height, texture, color
+		srcX, 0, width, height, texture, color
 	);
 
 }

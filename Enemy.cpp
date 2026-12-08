@@ -31,6 +31,7 @@ void Enemy::Initialize() {
 	bossHp_ = kBossMaxHp;
 	headHits_ = 0;
 	headHitThisSwing_ = false;
+	rockTexture_ = Novice::LoadTexture("./Resources/images/enemy/rock1.png");
 
 	
 	// 状態とタイマーの初期化を追加
@@ -286,13 +287,23 @@ void Enemy::DrawShockwave(Vector2 camera) const
 		}
 
 		const int x = static_cast<int>(worldX - camera.x);
-		const int front = x + direction * 18;
+
 		const int back = x - direction * 18;
 
-		// 地面を走る波頭
-		Novice::DrawTriangle(
-			back, ground, front, ground, x, ground - 34,
-			0xE2C18B00u | alpha, kFillModeSolid);
+		// 岩の下端を地面に合わせる
+		const float radius = kWaveHeight * 0.5f;
+		const float rockScale = kWaveHeight / 94.0f;
+		const Vector2 center = { worldX - camera.x, static_cast<float>(ground) - radius };
+
+		const float angle = static_cast<float>(direction) * direction / radius;
+
+		DrawPart(
+			rockTexture_,
+			120, 120, { 61.5f,62.5f },
+			center,
+			rockScale, rockScale,
+			angle, 0xFFFFFFFFu | alpha
+		);
 
 		// 進行方向の後ろに砂煙を残す
 		Novice::DrawLine(back, ground - 3,
@@ -522,7 +533,7 @@ void Enemy::UpdateSlamPose()
 	}
 
 	// 後脚の付け根の間を支点にして上半身を起こす
-	const float bodyAngle = 0.85f * lift;
+	const float bodyAngle = 0.1f * lift;
 	const float c = std::cos(bodyAngle);
 	const float s = std::sin(bodyAngle);
 
@@ -542,8 +553,14 @@ void Enemy::UpdateSlamPose()
 	}
 
 	const float shiftX = hipX - (hipX * c - hipY * s);
-	const float shiftY = hipY - (hipX * s + hipY * c)
-		- 12.0f * lift + 15.0f * press;
+	float crouch = 0.0f;
+	if (actionFrame_<=18)
+	{
+		const float t = static_cast<float>(actionFrame_) / 18.0f;
+		crouch = 24.0f * std::sin(t * 3.14f);
+	}
+	const float shiftY = hipY - (hipX * s + hipY * c) - 12.0f * lift + 15.0f * press + crouch;
+
 
 	parts_[0].localPosition = { -shiftX, shiftY };
 	parts_[0].localAngle = -bodyAngle;
@@ -580,6 +597,27 @@ void Enemy::UpdateSlamPose()
 		// 親の回転を打ち消して足裏を水平に保つ
 		foot.localAngle = thighAngle;
 	}
+
+	constexpr float kJumpHeight = 170.0f;
+	float jumpHeight = 0.0f;
+	if (actionFrame_ > 18 && actionFrame_ <= 40)
+	{
+		const float t = static_cast<float>(actionFrame_ - 18) / 22.0f;
+		jumpHeight = kJumpHeight * (1.0f-(1.0f-t)* (1.0f-t));
+	}
+	else if (actionFrame_ > 40 && actionFrame_ < 54)
+	{
+		const float t = static_cast<float>(actionFrame_ - 40) / 14.0f;
+		jumpHeight = kJumpHeight * (1.0f - t * t);
+	}
+	parts_[0].localPosition.y -= jumpHeight;
+
+	const float tuck = kJumpHeight / kJumpHeight;
+	parts_[8].localPosition.y -= 15.0f * tuck;
+	parts_[10].localPosition.y -= 15.0f * tuck;
+	parts_[13].localPosition.y -= 20.0f * tuck;
+	parts_[15].localPosition.y -= 20.0f * tuck;
+
 
 	if (actionFrame_ == 54)
 	{
@@ -822,7 +860,16 @@ void Enemy::Update(Vector2 playerCenter) {
 			const float targetOffset = playerBehind ? 650.0f : -275.0f;
 			const float gap = relativeX - targetOffset;
 
-			if (attackCooldown_.IsReady() && std::fabs(gap) < 100.0f)
+			// 前肩に近いプレイヤーには肩で体当たりする
+			const bool nearShoulder =
+				relativeX >= -85.0f && relativeX <= 100.0f &&
+				playerCenter.y >= torsoPos.y + 100.0f;
+
+			if (attackCooldown_.IsReady() && nearShoulder)
+			{
+				Attack(EnemyAtteck::ShoulderBash);
+			}
+			else if (attackCooldown_.IsReady() && std::fabs(gap) < 100.0f)
 			{
 				Attack(playerBehind ? EnemyAtteck::Tellslam : EnemyAtteck::bite);
 			}
@@ -833,7 +880,7 @@ void Enemy::Update(Vector2 playerCenter) {
 
 				// 攻撃開始時のプレイヤー位置を基準に、通り過ぎる地点を決める
 				rushStartX_ = worldPosition_.x;
-				rushTargetX_ = playerCenter.x + direction * kRushPassDistance_ - 230.0f;
+				rushTargetX_ = direction > 0.0f ? kRoomWidth - 400.0f : 180.0f;
 
 				Attack(EnemyAtteck::Rush);
 			}
@@ -927,6 +974,40 @@ void Enemy::Update(Vector2 playerCenter) {
 					parts_[4].localAngle = 0.0f;
 				}
 				break;
+
+			case EnemyAtteck::ShoulderBash:
+			{
+				++actionFrame_;
+				float brace = 0.0f;
+
+				if (actionFrame_ <= 20)
+				{
+					// 頭を引いて肩を落とす
+					brace = static_cast<float>(actionFrame_) / 20.0f;
+				}
+				else if (actionFrame_ <= 28)
+				{
+					// 8フレームだけ前に踏み込む
+					brace = static_cast<float>(28 - actionFrame_) / 8.0f;
+					moveX = -10.0f;
+				}
+
+				parts_[0].localPosition.y = parts_[0].baseLocalPosition.y + 12.0f * brace;
+				parts_[1].localPosition.x = parts_[1].baseLocalPosition.x - 22.0f * brace;
+				parts_[8].localAngle = -0.16f * brace;
+				parts_[10].localAngle = -0.16f * brace;
+
+				if (actionFrame_ >= 53)
+				{
+					ResetLocalPose();
+					state_ = EnemyState::Idle;
+					currentAttack_ = EnemyAtteck::Normal;
+					attackTimer_ = 0.0f;
+				}
+				break;
+			}
+
+
 
 
 				////////////////////////////////
@@ -1195,6 +1276,12 @@ void Enemy::Update(Vector2 playerCenter) {
 			attackTimer_ >= 0.38f && attackTimer_ < 0.64f)
 		{
 			setAttackCircle(3, { 100.0f, 150.0f }, 105.0f);
+		}
+		else if (currentAttack_ == EnemyAtteck::ShoulderBash &&
+			actionFrame_ >= 21 && actionFrame_ <= 28)
+		{
+			// 踏み込んでいる間だけ前肩に攻撃判定を出す
+			setAttackCircle(8, { 20.0f, 165.0f }, 95.0f);
 		}
 		else if (currentAttack_ == EnemyAtteck::Tellslam &&
 			attackTimer_ >= 0.36f && attackTimer_ < 0.74f)
