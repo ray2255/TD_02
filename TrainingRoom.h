@@ -18,6 +18,7 @@ public:
 		pages_[0] = Novice::LoadTexture("./Resources/Training/tutrial0.png");
 		pages_[1] = Novice::LoadTexture("./Resources/Training/tutrial1.png");
 		pages_[2] = Novice::LoadTexture("./Resources/Training/tutrial2.png");
+		pages_[3] = Novice::LoadTexture("./Resources/Training/tutrial3.png");
 	}
 
 	void Reset()
@@ -115,8 +116,8 @@ private:
 	int background_ = -1;
 	int bossBackground_ = -1;
 	int sign_ = -1;
-	static constexpr int kPageCount = 3;
-	int pages_[kPageCount]{ -1, -1, -1 };
+	static constexpr int kPageCount = 4;
+	int pages_[kPageCount]{ -1, -1, -1, -1 };
 	int page_ = -1;
 	int glowFrame_ = 0;
 };
