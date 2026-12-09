@@ -982,12 +982,17 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 	const float face = static_cast<float>(facing_);
 
 	// ダメージ直後の8フレームだけ赤くする判定
-	const bool isDamageFlash =
+	const bool isHurtFlash =
 		(state_ == PlayerState::Hurt) &&
 		(static_cast<int>(hurtTime_) > static_cast<int>(hurtDuration_) - 8);
 
-	const unsigned int bodyColor = isDamageFlash ? 0xFF7070FFu : WHITE;
+	const bool isRecoilFlash =
+		(state_ == PlayerState::GunRecoil) &&
+		(recoilTimer_ > recoilDuration_ - 8);
 
+	const bool isDamageFlash = isHurtFlash || isRecoilFlash;
+
+	const unsigned int bodyColor = isDamageFlash ? 0xFF7070FFu : WHITE;
 	// 靴底から足の画像1枚分だけ上がった位置が腰
 	const Vector2 waist = {
 		position_.x + size_.x * 0.5f,
