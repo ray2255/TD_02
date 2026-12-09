@@ -60,11 +60,11 @@ struct BossParts
 	int parentIndex;
 
 	//ボスの状態
-	int hp ;
+	int hp;
 	int maxHp;
-	int armorHp ;
-	int maxArmorHp ;
-	bool isWeakPoint ; // 頭などの急所フラグ（必要なら）
+	int armorHp;
+	int maxArmorHp;
+	bool isWeakPoint; // 頭などの急所フラグ（必要なら）
 
 
 };
@@ -166,9 +166,9 @@ private:
 	void ResetLocalPose();
 	void UpdateSlamPose();
 	void DrawShockwave(Vector2 camera) const;
-	
 
-	static constexpr int kBossMaxHp = 300;
+
+	static constexpr int kBossMaxHp = 1000;
 	static constexpr int kHeadHitsToStun = 5;
 
 	int bossHp_ = kBossMaxHp;

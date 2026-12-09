@@ -17,6 +17,7 @@ public:
 		sign_ = Novice::LoadTexture("./Resources/Training/sign.png");
 		pages_[0] = Novice::LoadTexture("./Resources/Training/tutrial0.png");
 		pages_[1] = Novice::LoadTexture("./Resources/Training/tutrial1.png");
+		pages_[2] = Novice::LoadTexture("./Resources/Training/tutrial2.png");
 	}
 
 	void Reset()
@@ -41,13 +42,20 @@ public:
 			if (!clicked || !CanRead(player)) { return false; }
 			page_ = 0;
 		}
-		else if (escape || (page_ == 1 && clicked))
+		else if (escape || (clicked && page_ == kPageCount - 1))
 		{
 			page_ = -1;
 			player.SyncMouseAfterPause();
 		}
-		else if (left) { page_ = 0; }
-		else if (right || clicked) { page_ = 1; }
+		else if (left && page_ > 0)
+		{
+			--page_;
+		}
+		else if ((right || clicked) && page_ < kPageCount - 1)
+		{
+			++page_;
+		}
+
 		return true;
 	}
 
@@ -107,7 +115,8 @@ private:
 	int background_ = -1;
 	int bossBackground_ = -1;
 	int sign_ = -1;
-	int pages_[2]{ -1, -1 };
+	static constexpr int kPageCount = 3;
+	int pages_[kPageCount]{ -1, -1, -1 };
 	int page_ = -1;
 	int glowFrame_ = 0;
 };
