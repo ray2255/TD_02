@@ -82,6 +82,14 @@ void TrainingDummy::Draw(Vector2 camera) const
 		textureBody_,
 		0.5f, 0.5f, 0.0f, color
 	);
+
+	if (armorHp_ > 0)
+	{
+		Novice::DrawSprite(
+			static_cast<int>(screenPos.x - (size_.x / 2) - 20),
+			static_cast<int>(screenPos.y - size_.y / 2),
+			textureArmor_, 0.5f, 0.5f, 0.0f, color);
+	}
 	if (armorHp_ > 0)
 	{
 		Novice::DrawSprite(
@@ -91,6 +99,7 @@ void TrainingDummy::Draw(Vector2 camera) const
 			0.5f, 0.5f, 0.0f, color
 		);
 	}
+	/*
 	Novice::ScreenPrintf(
 		static_cast<int>(screenPos.x),
 		static_cast<int>(screenPos.y - 45.0f),
@@ -104,4 +113,5 @@ void TrainingDummy::Draw(Vector2 camera) const
 		"Body : %d",
 		bodyHp_
 	);
+	*/
 }

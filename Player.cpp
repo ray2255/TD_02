@@ -161,8 +161,9 @@ void Player::Update(const char* keys, const char* preKeys,
 		isRightMouseDown = false;
 	}
 #endif
-
+	///////////////////////////////////////
 	// --- ここからコントローラー入力 ---
+	///////////////////////////////////////
 	float padMoveX = 0.0f;
 	bool isJumpTriggered = (keys[DIK_SPACE] && !preKeys[DIK_SPACE]);
 	bool isDodgeTriggered = (keys[DIK_LSHIFT] && !preKeys[DIK_LSHIFT]);
@@ -374,64 +375,68 @@ void Player::Update(const char* keys, const char* preKeys,
 			}
 			velocity_.x = static_cast<float>(dodgeDirection_ * kDodgeSpeed_);
 		}
-		else if (isLeftMouseTriggered)
+
+		bool isHammerStart = isLeftMouseTriggered;
+		if (isConnected && !isAiming_ && isRightStickTilted)
 		{
-			if (isAiming_)
+			isHammerStart = true;
+		}
+
+		if (isAiming_ && isLeftMouseTriggered)
+		{
+			// マグナム発射
+			// 反動で射撃方向と反対に吹き飛ぶ
+			const Vector2 direction = GetGunDirection();
+			const Vector2 muzzle = GetMuzzlePosition();
+			if (hp_ > kMagnumHpCost_)
 			{
-				// マグナム発射
-				// 反動で射撃方向と反対に吹き飛ぶ
-				const Vector2 direction = GetGunDirection();
-				const Vector2 muzzle = GetMuzzlePosition();
-				if (hp_ > kMagnumHpCost_)
+				for (int i = 0; i < kMaxBullets_; i++)
 				{
-					for (int i = 0; i < kMaxBullets_; i++)
+					if (bullets_[i].isActive)
 					{
-						if (bullets_[i].isActive)
-						{
-							continue;
-						}
-						bullets_[i].position = muzzle;
-
-						bullets_[i].velocity = {
-							direction.x * bulletSpeed_,
-							direction.y * bulletSpeed_
-						};
-						bullets_[i].life = bulletLife_;
-						bullets_[i].isActive = true;
-						Novice::PlayAudio(GameAudio::magnum, 0, 0.65f);
-
-						// 発射時にHPを消費する
-						hp_ -= kMagnumHpCost_;
-
-						velocity_.x = -direction.x * recoilPowerX_;
-						velocity_.y = -direction.y * recoilPowerX_;
-						isGrounded_ = false;
-						recoilTimer_ = recoilDuration_;
-						isAiming_ = false;
-						state_ = PlayerState::GunRecoil;
-						break;
+						continue;
 					}
+					bullets_[i].position = muzzle;
+
+					bullets_[i].velocity = {
+						direction.x * bulletSpeed_,
+						direction.y * bulletSpeed_
+					};
+					bullets_[i].life = bulletLife_;
+					bullets_[i].isActive = true;
+					Novice::PlayAudio(GameAudio::magnum, 0, 0.65f);
+
+					// 発射時にHPを消費する
+					hp_ -= kMagnumHpCost_;
+
+					velocity_.x = -direction.x * recoilPowerX_;
+					velocity_.y = -direction.y * recoilPowerX_;
+					isGrounded_ = false;
+					recoilTimer_ = recoilDuration_;
+					isAiming_ = false;
+					state_ = PlayerState::GunRecoil;
+					break;
 				}
 			}
-			else
+		}
+		else if (isHammerStart)
+		{
+			state_ = PlayerState::HammerCharge;
+			hammerTurns_ = 0;
+			hammerTurnAngle_ = 0.0f;
+			prevHammerMouseX_ = mouseX_;
+			prevHammerMouseY_ = mouseY_;
+
+			hammerAngle_ = (facing_ > 0) ? 0.0f : 3.14f;
+			attackTimer_ = 0;
+			hammerHitStopTimer_ = 0;
+			isHammerActive_ = false;
+			hammerHitTargets_.clear();
+			hasHealedThisSwing_ = false;
+
+			if (isGrounded_)
 			{
-				state_ = PlayerState::HammerCharge;
-				hammerTurns_ = 0;
-				hammerTurnAngle_ = 0.0f;
-				prevHammerMouseX_ = mouseX_;
-				prevHammerMouseY_ = mouseY_;
-
-				hammerAngle_ = (facing_ > 0) ? 0.0f : 3.14f;
-				attackTimer_ = 0;
-				hammerHitStopTimer_ = 0;
-				isHammerActive_ = false;
-				hammerHitTargets_.clear();
-				hasHealedThisSwing_ = false;
-
-				if (isGrounded_)
-				{
-					velocity_.x *= 0.35f;
-				}
+				velocity_.x *= 0.35f;
 			}
 		}
 	}
@@ -617,13 +622,21 @@ void Player::Update(const char* keys, const char* preKeys,
 		prevHammerMouseX_ = mouseX_;
 		prevHammerMouseY_ = mouseY_;
 
-		if (!isLeftMouseDown)
+		// マウスなら左ボタンを離したとき、コントローラなら右スティックを離した（かつRTも押していない）とき
+		bool isRelease = !isLeftMouseDown;
+
+		if(isConnected)
+		{
+			//右スティックが倒されていないかつRTも押されてないときtrue
+			isRelease = (!isRightStickTilted && !isLeftMouseDown);
+		}
+
+		if (isRelease)
 		{
 			releaseAngle_ = hammerAngle_;
 			attackTimer_ = 0;
 			state_ = PlayerState::HammerAttack;
 			Novice::PlayAudio(GameAudio::hammerSwing, 0, 0.42f);
-
 		}
 	}
 
@@ -968,6 +981,13 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 	constexpr float kBodyScale = 0.5f;//Player大きさ
 	const float face = static_cast<float>(facing_);
 
+	// ダメージ直後の8フレームだけ赤くする判定
+	const bool isDamageFlash =
+		(state_ == PlayerState::Hurt) &&
+		(static_cast<int>(hurtTime_) > static_cast<int>(hurtDuration_) - 8);
+
+	const unsigned int bodyColor = isDamageFlash ? 0xFF7070FFu : WHITE;
+
 	// 靴底から足の画像1枚分だけ上がった位置が腰
 	const Vector2 waist = {
 		position_.x + size_.x * 0.5f,
@@ -981,10 +1001,10 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 	const int frame = showWalkFeet ? static_cast<int>(walkDistance_ / kWalkFrameDistance) : 0;
 	DrawPart(
 		feetTexture, 90, 90,
-		{ 45.0f,0.0f },
+		{ 45.0f, 0.0f },
 		WorldToScreen(waist, camera),
 		face * kBodyScale, kBodyScale,
-		0.0f, WHITE,
+		0.0f, bodyColor,
 		frame * 90
 	);
 
@@ -995,7 +1015,7 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 
 	DrawPart(bodyTexture_, 250, 250,
 		{ 125.0f, 174.0f }, WorldToScreen(waist, camera),
-		face * kBodyScale, kBodyScale * bodyStretch, 0.0f);
+		face * kBodyScale, kBodyScale * bodyStretch, 0.0f, bodyColor);
 
 	// 左手：通常は下向き、照準中はマウスの方向へ
 	Vector2 gunShoulder = GetGunShoulder();
@@ -1007,10 +1027,10 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 		const Vector2 dir = GetGunDirection();
 		gunAngle = std::atan2(dir.y, dir.x) - kHalfPi;
 	}
-
+	//銃
 	DrawPart(gunTexture_, 150, 250,
 		{ 75.0f, 20.0f }, WorldToScreen(gunShoulder, camera),
-		face * 0.22f, 0.22f, gunAngle);
+		face * 0.22f, 0.22f, gunAngle, bodyColor);
 
 	// 右手：通常は下向き、溜め・攻撃中は実際の判定位置に合わせる
 	Vector2 hammerShoulder = GetHammerShoulder();
@@ -1050,9 +1070,8 @@ void Player::Draw(Vector2 camera, bool showDebug)const
 
 	DrawPart(hammerTexture_, 150, 250,
 		{ 75.0f, 20.0f }, WorldToScreen(hammerShoulder, camera),
-		face * (usingHammer ? 0.40f : 0.22f),
-		hammerScaleY, hammerDrawAngle, WHITE);
-
+		face* (usingHammer ? 0.40f : 0.22f),
+		hammerScaleY, hammerDrawAngle, bodyColor);
 
 	if (isFullCharge)
 	{

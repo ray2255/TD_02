@@ -14,7 +14,7 @@
 #include <imgui.h>
 #endif
 
-const char kWindowTitle[] = "LC1C_07_クギヤマ_ソラ_タイトル";
+const char kWindowTitle[] = "1243_銃槌";
 
 enum class GameScene
 {
@@ -151,8 +151,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 	};
 
 	bool wasMenuMouseDown = false;
-	WORD previousPadButtons = 0; // 追加：前フレームのSTARTボタン状態
-	
+	WORD previousPadButtons = 0;
+	int menuIndex = 0;
+	int prevMenuMouseX = 0;
+	int prevMenuMouseY = 0;
+
+
 	// タイトルから開始するときと、リトライするときに使う
 	auto startStage = [&](GameScene nextScene)
 		{
@@ -203,30 +207,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 
 		previousPadButtons = padButtons;
 		// メニュー用のマウス入力
+
 		int menuMouseX = 0;
 		int menuMouseY = 0;
+		const bool mouseMoved = (menuMouseX != prevMenuMouseX) || (menuMouseY != prevMenuMouseY);
 		Novice::GetMousePosition(&menuMouseX, &menuMouseY);
 
 		const bool menuMouseDown = Novice::IsPressMouse(0) != 0;
 		const bool menuClicked = menuMouseDown && !wasMenuMouseDown;
 		wasMenuMouseDown = menuMouseDown;
-
-		// 元画像は1280×200、表示サイズは384×60
-		constexpr int buttonW = 384;
-		constexpr int buttonH = 60;
-		constexpr int buttonX = (screenWidth - buttonW) / 2;
-
-		auto drawMenuButton = [&](int y, const int(&textures)[2]) -> bool
-			{
-				const bool hovered =
-					menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
-					menuMouseY >= y && menuMouseY < y + buttonH;
-
-				const int texture = textures[hovered ? 1 : 0];
-				Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
-
-				return hovered && menuClicked;
-			};
 
 		const bool enterPressed =
 			(keys[DIK_RETURN] && !preKeys[DIK_RETURN]) ||
@@ -240,6 +229,41 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			(keys[DIK_R] && !preKeys[DIK_R]) ||
 			(pressedButtons & XINPUT_GAMEPAD_X) != 0;
 
+		const bool menuUpPressed =
+			(keys[DIK_UP] && !preKeys[DIK_UP]) ||
+			(pressedButtons & XINPUT_GAMEPAD_DPAD_UP) != 0;
+
+		const bool menuDownPressed =
+			(keys[DIK_DOWN] && !preKeys[DIK_DOWN]) ||
+			(pressedButtons & XINPUT_GAMEPAD_DPAD_DOWN) != 0;
+
+		// 元画像は1280×200、表示サイズは384×60
+		constexpr int buttonW = 384;
+		constexpr int buttonH = 60;
+		constexpr int buttonX = (screenWidth - buttonW) / 2;
+
+		auto drawMenuButton = [&](int index, int y, const int(&textures)[2]) -> bool
+			{
+				const bool hovered =
+					menuMouseX >= buttonX && menuMouseX < buttonX + buttonW &&
+					menuMouseY >= y && menuMouseY < y + buttonH;
+
+				if (hovered && mouseMoved)
+				{
+					menuIndex = index;
+				}
+
+				const bool selected = (menuIndex == index);
+
+				
+				const int texture = textures[selected ? 1 : 0];
+				Novice::DrawSprite(buttonX, y, texture, 0.30f, 0.30f, 0.0f, WHITE);
+
+				
+				return (hovered && menuClicked) || (selected && enterPressed);
+			};
+
+		
 		//title中なら
 		if (scene == GameScene::Title)
 		{
@@ -279,8 +303,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 		{
 			Novice::DrawSprite(-30, 0, gameOverTexture, 1.0f, 1.0f, 0.0f, WHITE);
 
-			const bool retryClicked = drawMenuButton(540, retryTextures);
-			const bool titleClicked = drawMenuButton(650, backTitleTextures);
+			if (menuUpPressed || menuDownPressed)
+			{
+				menuIndex = (menuIndex + 1) % 2;
+			}
+			const bool retryClicked = drawMenuButton(0, 540, retryTextures);
+			const bool titleClicked = drawMenuButton(1, 650, backTitleTextures);
 
 			if (retryClicked || retryPressed)
 			{
@@ -297,16 +325,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			// 勝利画面の背景を中央に表示する
 			Novice::DrawSprite(-30, 0, victoryTexture, 1.0f, 1.0f, 0.0f, WHITE);
 
-			
-			const bool retryClicked = drawMenuButton(540, retryTextures);
-			const bool titleClicked = drawMenuButton(650, backTitleTextures);
+			if (menuUpPressed || menuDownPressed)
+			{
+				menuIndex = (menuIndex + 1) % 2;
+			}
+			const bool retryClicked = drawMenuButton(0, 540, retryTextures);
+			const bool titleClicked = drawMenuButton(1, 650, backTitleTextures);
 
 			if (retryClicked || retryPressed)
 			{
 				startStage(GameScene::BossBattle);
 				player.SyncMouseAfterPause();
 			}
-			else if (titleClicked || enterPressed || escapePressed)
+			else if (titleClicked || escapePressed)
 			{
 				scene = GameScene::Title;
 			}
@@ -322,19 +353,29 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 				signClicked = false;
 			}
 #endif 
+			const bool padA = (pressedButtons & XINPUT_GAMEPAD_A) != 0;
+			const bool padB = (pressedButtons & XINPUT_GAMEPAD_B) != 0;
+			const bool dpadLeft = (pressedButtons & XINPUT_GAMEPAD_DPAD_LEFT) != 0;
+			const bool dpadRight = (pressedButtons & XINPUT_GAMEPAD_DPAD_RIGHT) != 0;
+
 			const bool signHandled = !isPaused &&
 				scene == GameScene::Training &&
 				trainingRoom.HandleInput(
-					player, signClicked,
-					keys[DIK_LEFT] && !preKeys[DIK_LEFT],
-					keys[DIK_RIGHT] && !preKeys[DIK_RIGHT],
-					escapePressed
+					player,
+					signClicked || padA,
+					(keys[DIK_LEFT] && !preKeys[DIK_LEFT]) || dpadLeft,
+					(keys[DIK_RIGHT] && !preKeys[DIK_RIGHT]) || dpadRight,
+					escapePressed || padB || padA
 				);
 			if (escapePressed && !signHandled)
 			{
 				isPaused = !isPaused;
 
-				if (!isPaused)
+				if (isPaused)
+				{
+					menuIndex = 0;
+				}
+				else
 				{
 					player.SyncMouseAfterPause();
 				}
@@ -535,20 +576,29 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int)
 			}
 			else if (scene == GameScene::BossBattle && player.IsDeathFinished())
 			{
+				menuIndex = 0;
 				scene = GameScene::Defeat;
 			}
 			else if (scene == GameScene::BossBattle && !player.IsDead()&& enemy.IsDeathFinished())
 			{
+				menuIndex = 0;
 				scene = GameScene::Victory;
 			}
 			else if (isPaused)
 			{
 				Novice::DrawSprite(-30, 0, pauseBackground, 1.0f, 1.0f, 0.0f, WHITE);
+				if (menuUpPressed)
+				{
+					menuIndex = (menuIndex + 2) % 3;
+				}
+				if (menuDownPressed)
+				{
+					menuIndex = (menuIndex + 1) % 3;
+				}
 
-
-				const bool resumeClicked = drawMenuButton(390, resumeTextures);
-				const bool titleClicked = drawMenuButton(500, backTitleTextures);
-				const bool exitClicked = drawMenuButton(610, exitTextures);
+				const bool resumeClicked = drawMenuButton(0, 390, resumeTextures);
+				const bool titleClicked = drawMenuButton(1, 500, backTitleTextures);
+				const bool exitClicked = drawMenuButton(2, 610, exitTextures);
 
 				if (resumeClicked)
 				{
